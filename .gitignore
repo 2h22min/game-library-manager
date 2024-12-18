@@ -1,0 +1,6 @@
+# environment
+gamelibrary_manager/.env
+glmanager/*
+
+# __pycache__
+*.pyc

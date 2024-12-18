@@ -1,0 +1,15 @@
+{% extends "base_generic.html" %}
+
+{% block content %}
+  <h1>Game Library Home</h1>
+  <p>
+    Welcome to your game library manager, made to organize all those games you might have in diverse platforms and can't easily remember =D
+  </p>
+  <h2>Dynamic content</h2>
+  <p>The library has the following record counts:</p>
+  <ul>
+    <li><strong>Games available:</strong> {{ num_gamelogs }}</li>
+    <li><strong>Distributors registered:</strong> {{ num_dists }}</li>
+    <li><strong>Games on Steam:</strong> {{ num_steamgames }}</li>
+  </ul>
+{% endblock %}
