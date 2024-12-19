@@ -9,8 +9,28 @@ https://docs.djangoproject.com/en/5.1/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.1/ref/settings/
 """
+import os
+import requests
+from igdb.wrapper import IGDBWrapper
 from dotenv import load_dotenv
 load_dotenv() # load environment variables from .env
+
+
+# Authentication
+# as a Twitch Developer using Oauth2
+client_id = os.getenv("CLIENT_ID")
+# POST request to get access token for IGDB
+auth_url = 'https://id.twitch.tv/oauth2/token'
+params = {"client_id": client_id,
+          "client_secret": {os.getenv('CLIENT_SECRET')},
+          "grant_type": "client_credentials"
+}
+response = requests.post(auth_url, params=params)
+r_data = response.json() # json like {"access_token": "acs01234token", "expires_in": 5587808, "token_type": "bearer"}
+os.environ["ACCESS_TOKEN"] = r_data["access_token"]
+
+wrapper = IGDBWrapper(client_id, os.getenv("ACCESS_TOKEN"))
+
 
 from pathlib import Path
 
