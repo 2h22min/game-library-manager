@@ -13,6 +13,8 @@
     <!-- Add additional CSS in static file -->
     {% load static %}
     <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+    <!-- Javascript -->
+    <script type="text/javascript" src="{% static 'js/htmx.min.js' %}" defer></script>
   </head>
   <body>
     <div class="container-fluid">
@@ -23,10 +25,13 @@
               <li><a href="{% url 'index' %}">Library</a></li>
               <li><a href="{% url 'games' %}">My games</a></li>
               <li><a href="">Distributors</a></li>
+              <li><a href="{% url 'partial-search' %}">Partial search</a></li>
             </ul>
           {% endblock %}
         </div>
-        <div class="col-sm-10 ">{% block content %}{% endblock %}{% block pagination %}
+        <div class="col-sm-10 ">
+        {% block content %}{% endblock %}
+        {% block pagination %}
           {% if is_paginated %}
               <div class="pagination">
                   <span class="page-links">
