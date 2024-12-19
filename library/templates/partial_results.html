@@ -1,19 +1,19 @@
-{% for game in page %}
+{% for game in results %}
     <div class="result">
         <div class="cover-img"><img src="{{ game.cover }}"></div>
         <div class="result-info">
-            <h2>{{ game.name }}</h2>
+                    <h2>{{ game.name }}</h2>
         </div>
     </div>
 {% endfor %}
 {% if page %}
     <div id="load-more">
-        {% if page.has_next %}
+        {% if more_loadable %}
             <div class="load-more">
                 <button
                     hx-get="{% url 'partial-search' %}"
                     hx-target="#load-more"
-                    hx-vals='{"q": "{{ request.GET.q }}", "page": "{{ page.next_page_number }}"}'
+                    hx-vals='{"q": "{{ request.GET.q }}", "page": "{{ page }}"}'
                     hx-swap="outerHTML"
                 >
                     Load More

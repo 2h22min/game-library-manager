@@ -50,19 +50,23 @@ def partial_search(request):
     if request.htmx:
         search = request.GET.get('q')
         page_num = int(request.GET.get('page', 1))
+        more_loadable = False
 
         if search:
             q = f'f name, cover, first_release_date, genres, keywords, themes, total_rating, summary;\
                   w name ~ *"{search}"*; sort total_rating desc;\
-                  limit 10; offset {(page_num-1)*10};'
-            page = json_api_request('games', q)
+                  limit 5; offset {(page_num-1)*4};'
+            results = json_api_request('games', q)
+            if len(results) > 4:
+                more_loadable = True
+                results = results[:4]
                     
             # Collect all reference fields' IDs for extra requests
             ref_ids = {'cover':[], 'genres':[], 'keywords':[], 'themes':[]}
             ids_dict = dict()
             for field in ref_ids.keys():
                 # List all IDs
-                ref_ids[field] = [game[field] for game in page if field in game]
+                ref_ids[field] = [game[field] for game in results if field in game]
                 try:
                     if not isinstance(ref_ids[field][0], int):
                     # Flatten lists into sets
@@ -84,7 +88,7 @@ def partial_search(request):
                         for ref in json_api_request(endpoint, ref_q)
                     }
 
-            for game in page:
+            for game in results:
                 # Update cover referenced ID values to their URLs
                 if 'cover' in game:
                     game['cover'] = ids_dict['cover'].get(game['cover'], '')
@@ -98,13 +102,15 @@ def partial_search(request):
                             ref_id = game[field][i]
                             game[field][i] = ids_dict[field].get(ref_id, '')
         else:
-            page = []
+            results = []
 
         return render(
             request=request,
             template_name='partial_results.html',
             context={
-                  'page': page
+                'page': page_num+1,
+                'results': results,
+                'more_loadable': more_loadable
             }
         )
     return render(request, 'partial_search.html')
