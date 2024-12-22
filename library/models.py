@@ -3,20 +3,31 @@ from django.db.models import UniqueConstraint
 from django.urls import reverse
 
 
+class Game(models.Model):
+    name = models.CharField(max_length=64)
+    slug = models.CharField(max_length=64)
+    category = models.CharField(max_length=20, blank=True, null=True)
+    developer = models.CharField(max_length=32, blank=True, null=True)
+    publisher = models.CharField(max_length=32, blank=True, null=True)
+    porting = models.CharField(max_length=32, blank=True, null=True)
+    cover_url = models.CharField(max_length=255, blank=True, null=True)
+    url_igdb = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = 'game'
+
+    def __str__(self):
+        return self.name
+
+
 class Distributor(models.Model):
-    name = models.CharField(max_length=32)
+    name = models.CharField(unique=True, max_length=32)
     url = models.CharField(max_length=128, blank=True, null=True)
-    note = models.TextField(blank=True, null=True)  # This field type is a guess.
+    note = models.TextField(blank=True, null=True)
+    slug = models.CharField(max_length=32, blank=True, null=True)
 
     class Meta:
         db_table = 'distributor'
-        constraints = [
-            UniqueConstraint(
-                fields=['name'],
-                name='uk_dist_name',
-                violation_error_message = "Distributor already exists"
-            ),
-        ]
 
     def get_absolute_url(self):
         return reverse("distributor-detail", args=[str(self.name)])
@@ -26,12 +37,12 @@ class Distributor(models.Model):
 
 
 class GameLog(models.Model):
-    game_id = models.IntegerField()
-    distributor = models.ForeignKey('Distributor', models.DO_NOTHING, db_column='distributor')
-    got_from = models.CharField(max_length=64)
+    game_id = models.ForeignKey(Game, models.PROTECT, db_column='game_id')
+    distributor = models.ForeignKey(Distributor, models.PROTECT, db_column='distributor')
+    got_from = models.CharField(max_length=128)
     on_date = models.DateField()
-    avail_until = models.CharField(max_length=64, blank=True, null=True)
-    limitation = models.TextField(blank=True, null=True)  # This field type is a guess.
+    avail_until = models.CharField(max_length=128, blank=True, null=True)
+    limitation = models.TextField(blank=True, null=True)
 
     class Meta:
         db_table = 'game_log'
@@ -39,7 +50,7 @@ class GameLog(models.Model):
             UniqueConstraint(
                 fields=['game_id', 'distributor'],
                 name='uk_game_dist',
-                violation_error_message = "Same game and distributor already registered"
+                violation_error_message = "Same game and distributor already registered."
             ),
         ]
 
