@@ -10,26 +10,40 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 import os
-import requests
-from igdb.wrapper import IGDBWrapper
+# import aiohttp
 from dotenv import load_dotenv
 load_dotenv() # load environment variables from .env
 
+# # (in development; missing IGDBsession close handler)
+# async def auth_API(): 
+#     """Authenticate as a Twitch Developer using Oauth2
+#     to access IGDB API.
 
-# Authentication
-# as a Twitch Developer using Oauth2
-client_id = os.getenv("CLIENT_ID")
-# POST request to get access token for IGDB
-auth_url = 'https://id.twitch.tv/oauth2/token'
-params = {"client_id": client_id,
-          "client_secret": {os.getenv('CLIENT_SECRET')},
-          "grant_type": "client_credentials"
-}
-response = requests.post(auth_url, params=params)
-r_data = response.json() # json like {"access_token": "acs01234token", "expires_in": 5587808, "token_type": "bearer"}
-os.environ["ACCESS_TOKEN"] = r_data["access_token"]
+#     Define global aiohttp.ClientSession object with the base URL (+ default endpoint: /games)
+#     and auth Headers for IGDB API requests:
+#         IGDBsession: ClientSession
+#     """
+#     global IGDBsession
 
-wrapper = IGDBWrapper(client_id, os.getenv("ACCESS_TOKEN"))
+#     client_id = os.getenv("CLIENT_ID")
+#     # POST request to get access token for IGDB
+#     params = {
+#         "client_id": client_id,
+#         "client_secret": {os.getenv('CLIENT_SECRET')},
+#         "grant_type": "client_credentials"
+#     }
+#     async with aiohttp.ClientSession() as session:
+#         async with session.post('https://id.twitch.tv/oauth2/token', data=params) as response:
+#             resp_data = await response.json()
+#     os.environ["ACCESS_TOKEN"] = resp_data["access_token"]
+
+#     IGDBsession = aiohttp.ClientSession(
+#         base_url='https://api.igdb.com/v4/games/',
+#         headers={
+#             'Client-ID': client_id,
+#             'Authorization': f'Bearer {os.getenv("ACCESS_TOKEN")}'
+#         }
+#     )
 
 
 from pathlib import Path
@@ -53,6 +67,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -92,6 +107,7 @@ TEMPLATES = [
     },
 ]
 
+ASGI_APPLICATION = "gamelibrary_manager.asgi.application"
 WSGI_APPLICATION = 'gamelibrary_manager.wsgi.application'
 
 
