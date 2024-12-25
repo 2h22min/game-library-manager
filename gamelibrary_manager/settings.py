@@ -14,7 +14,7 @@ import os
 from dotenv import load_dotenv
 load_dotenv() # load environment variables from .env
 
-# # (in development; missing IGDBsession close handler)
+# # (in development: IGDBsession close handler intended by ASGI Lifespan protocol on shutdown)
 # async def auth_API(): 
 #     """Authenticate as a Twitch Developer using Oauth2
 #     to access IGDB API.
@@ -67,7 +67,6 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
-    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
