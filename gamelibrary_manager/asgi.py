@@ -14,23 +14,31 @@ import os
 
 from channels.routing import ProtocolTypeRouter
 from django.core.asgi import get_asgi_application
+from gamelibrary_manager.settings import auth_API
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'gamelibrary_manager.settings')
 django_asgi_app = get_asgi_application()
 
 async def lifespan_handler(scope, receive, send):
+    global IGDBsession
     if scope["type"] == "lifespan":
         while True:
             message = await receive()
+
             if message["type"] == "lifespan.startup":
-                # Perform startup tasks
+                # Open API client session
+                IGDBsession = await auth_API()
+                print("API session:", "Closed" if IGDBsession.closed else "Open")
+
                 print("Starting up...")
                 await send({"type": "lifespan.startup.complete"})
 
             elif message["type"] == "lifespan.shutdown":
-                # Perform shutdown tasks
+                # Close API session
+                await IGDBsession.close()
+                print("API session:", "Closed" if IGDBsession.closed else "Open")
+
                 print("Shutting down...")
-                # Close all database connections
                 await send({"type": "lifespan.shutdown.complete"})
                 break
 

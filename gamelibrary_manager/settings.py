@@ -10,40 +10,37 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 import os
-# import aiohttp
+import aiohttp
 from dotenv import load_dotenv
 load_dotenv() # load environment variables from .env
 
-# # (in development: IGDBsession close handler intended by ASGI Lifespan protocol on shutdown)
-# async def auth_API(): 
-#     """Authenticate as a Twitch Developer using Oauth2
-#     to access IGDB API.
+async def auth_API(): 
+    """Authenticate as a Twitch Developer using Oauth2
+    to access IGDB API.
 
-#     Define global aiohttp.ClientSession object with the base URL (+ default endpoint: /games)
-#     and auth Headers for IGDB API requests:
-#         IGDBsession: ClientSession
-#     """
-#     global IGDBsession
+    Return aiohttp.ClientSession object with the base URL (+ default endpoint: /games)
+    and auth Headers for IGDB API requests.
+    """
+    client_id = os.getenv("CLIENT_ID")
+    # POST request to get access token for IGDB
+    params = {
+        "client_id": client_id,
+        "client_secret": os.getenv("CLIENT_SECRET"),
+        "grant_type": "client_credentials"
+    }
+    async with aiohttp.ClientSession() as session:
+        async with session.post('https://id.twitch.tv/oauth2/token', data=params) as response:
+            resp_data = await response.json()
+    os.environ["ACCESS_TOKEN"] = resp_data["access_token"]
 
-#     client_id = os.getenv("CLIENT_ID")
-#     # POST request to get access token for IGDB
-#     params = {
-#         "client_id": client_id,
-#         "client_secret": {os.getenv('CLIENT_SECRET')},
-#         "grant_type": "client_credentials"
-#     }
-#     async with aiohttp.ClientSession() as session:
-#         async with session.post('https://id.twitch.tv/oauth2/token', data=params) as response:
-#             resp_data = await response.json()
-#     os.environ["ACCESS_TOKEN"] = resp_data["access_token"]
-
-#     IGDBsession = aiohttp.ClientSession(
-#         base_url='https://api.igdb.com/v4/games/',
-#         headers={
-#             'Client-ID': client_id,
-#             'Authorization': f'Bearer {os.getenv("ACCESS_TOKEN")}'
-#         }
-#     )
+    api = aiohttp.ClientSession(
+        base_url='https://api.igdb.com/v4/games/',
+        headers={
+            'Client-ID': client_id,
+            'Authorization': f'Bearer {os.getenv("ACCESS_TOKEN")}'
+        }
+    )
+    return api
 
 
 from pathlib import Path
@@ -158,6 +155,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
 STATIC_URL = 'static/'
+# Enable collectstatic management command
+STATIC_ROOT = os.path.join(BASE_DIR, 'static', )
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
