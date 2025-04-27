@@ -6,8 +6,8 @@
        hx-get="{% url 'partial-search' %}"
        hx-target="#results"
        hx-trigger="input delay:0.2s"
+       hx-sync="this:replace"
 >
-...
 <section id="results">
     <div class="results">
         {% include 'partial_results.html' %}

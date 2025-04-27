@@ -1,8 +1,29 @@
 {% for game in results %}
     <div class="result">
-        <div class="cover-img"><img src="{{ game.cover }}"></div>
+        <div class="cover-img"><img src="{{ game.cover.url }}"></div>
         <div class="result-info">
-                    <h2>{{ game.name }}</h2>
+            <div class="title">
+                <div class="title-summary">
+                    <div class="title-name">
+                        <h2>{{ game.name }}</h2>
+                    </div>
+                </div>
+                <div class="title-year">
+                    <p>
+                        {{ game.first_release_date }}
+                    </p>
+                </div>
+                <div class="title-genre">
+                    {% for genre in game.genres %}
+                        <span class="genre">
+                            {{ genre.name }}
+                        </span>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="plot">
+                <p>{{ game.summary }}</p>
+            </div>
         </div>
     </div>
 {% endfor %}
