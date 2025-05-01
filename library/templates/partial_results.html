@@ -1,17 +1,22 @@
+{% load extra_filters %}
 {% for game in results %}
     <div class="result">
-        <div class="cover-img"><img src="{{ game.cover.url }}"></div>
+        <div class="cover-img">
+            {% if game.cover %}<img src="{{ game.cover.url }}">{% endif %}
+        </div>
         <div class="result-info">
             <div class="title">
                 <div class="title-summary">
                     <div class="title-name">
-                        <h2>{{ game.name }}</h2>
+                        <p>{{ game.name }}</p>
                     </div>
-                </div>
-                <div class="title-year">
-                    <p>
-                        {{ game.first_release_date }}
-                    </p>
+                    <div class="title-year">
+                        {% with release=game.first_release_date|fromtimestamp %}
+                            {% if release %}
+                            <p>({{ release|date:"Y" }})</p>
+                            {% endif %}
+                        {% endwith %}
+                    </div>
                 </div>
                 <div class="title-genre">
                     {% for genre in game.genres %}
