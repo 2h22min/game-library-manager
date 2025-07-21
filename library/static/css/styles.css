@@ -32,8 +32,16 @@ h2, h3 {
   justify-content: center;
 }
 
-input {
+input, textarea {
   display: block;
+  padding: 10px 16px;
+  margin: 4px 0 8px 0;
+  border:1px solid transparent;
+  -webkit-border-radius: 4px;
+  border-radius: 8px;
+  background: rgb(37, 37, 37);
+  color: rgba(255, 255, 255, 0.81);
+  color-scheme: dark;
 }
 
 input.search-input {
@@ -68,6 +76,7 @@ div.result {
   margin: 1.25px;
   border-radius: 5px;
   background-color:#2a2a2a;
+  cursor: pointer;
 }
 
 .result-info {

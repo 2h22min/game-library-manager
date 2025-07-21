@@ -3,7 +3,7 @@
 {% block content %}
   <h1>ID: {{ game.id }}</h1>
 
-  <p><strong>Distributor:</strong> <a href="{% game.distributor.get_absolute_url %}">{{ game.distributor }}</a></p>
+  <p><strong>Distributor:</strong> <a href="{{ game.distributor.get_absolute_url }}">{{ game.distributor }}</a></p>
   <p><strong>Got from:</strong> {{ game.got_from }}</p>
   <p><strong>On date:</strong> {{ game.on_date }}</p>
   <p><strong>Available until:</strong> {{ game.avail_until }}</p>

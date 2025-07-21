@@ -1,6 +1,6 @@
 {% load extra_filters %}
 {% for game in results %}
-    <div class="result">
+    <div class="result" id="{{ game.id }}">
         <div class="cover-img">
             {% if game.cover %}<img src="{{ game.cover.url }}">{% endif %}
         </div>
@@ -48,3 +48,10 @@
         {% endif %}
     </div>
 {% endif %}
+<script>
+    Array.from(document.getElementsByClassName('result')).forEach(element => {
+        element.onclick = event => {
+            window.location.href = '/library/games/add/' + element.id;
+        }
+    });
+</script>

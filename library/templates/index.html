@@ -12,4 +12,21 @@
     <li><strong>Distributors registered:</strong> {{ num_dists }}</li>
     <li><strong>Games on Steam:</strong> {{ num_steamgames }}</li>
   </ul>
+  
+  <div class="search">
+  <h2>Add a game</h2>
+  <input name="q"
+        placeholder="Search"
+        class="search-input"
+        hx-get="{% url 'partial-search' %}"
+        hx-target="#results"
+        hx-trigger="input delay:0.2s"
+        hx-sync="this:replace"
+  >
+  <section id="results">
+      <div class="results">
+          {% include 'partial_results.html' %}
+      </div>
+  </section>
+  </div>
 {% endblock %}
