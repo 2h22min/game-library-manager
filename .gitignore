@@ -1,6 +1,9 @@
 # environment
-gamelibrary_manager/.env
-glmanager/*
+.env
+.venv**
+.vscode/*
 
 # __pycache__
 *.pyc
+
+_*

@@ -10,10 +10,12 @@
       rel="stylesheet"
       integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
       crossorigin="anonymous">
-    <!-- Add additional CSS in static file -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&display=swap">
+
     {% load static %}
     <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
-    <!-- Javascript -->
     <script type="text/javascript" src="{% static 'js/htmx.min.js' %}" defer></script>
   </head>
   <body>

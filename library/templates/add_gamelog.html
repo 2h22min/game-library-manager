@@ -1,0 +1,68 @@
+{% extends "base_generic.html" %}
+
+{% block content %}
+<form method="post" style="padding: 16px; max-width: 800px;">
+{% csrf_token %}
+<div class="flex-row" style="align-items: center;">
+    <div class="flex-col">
+    <h1>Add game</h1>
+    {% with field=form.platform %}
+        <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+    {% endwith %}
+    </div>
+    {% if game_cover %}
+    <img src="{{ game_cover }}" style="
+        margin: 20px;
+        height: 360px;
+        max-width: 360px;
+        object-fit: contain;
+    ">
+    {% endif %}
+</div>
+    <h2>Optional extras about acquirement</h2>
+    <div>
+        <div class="flex-row">
+        <div class="flex-col">
+            {% with field=form.distributor %}
+                <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+            {% endwith %}
+            {% with field=form.got_from %}
+                <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+            {% endwith %}
+        </div>
+        <div class="flex-col">
+            {% with field=form.on_date %}
+                <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+            {% endwith %}
+        </div>
+        </div>
+        <div class="flex-row">
+            {% with field=form.avail_until %}
+                <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+            {% endwith %}
+            {% with field=form.note %}
+                <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+            {% endwith %}
+        </div>
+    </div>
+
+    <datalist id="platforms">
+    {% for platf in platforms %}
+        <option value="{{ platf }}">
+    {% endfor%}
+    </datalist>
+    <datalist id="distributors">
+    {% for distr in distributors %}
+        <option value="{{ distr }}">
+    {% endfor%}
+    </datalist>
+    <datalist id="methods">
+        <option value="Purchase">
+        <option value="Gift">
+        <option value="Free offer">
+        <option value="Subscription">
+        <option value="Trade">
+    </datalist>
+    <input type="submit" value="Save">
+</form>
+{% endblock %}
