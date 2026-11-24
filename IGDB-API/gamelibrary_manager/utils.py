@@ -1,11 +1,9 @@
-from .asgi import IGDBsession
-
-
 async def api_fetch_json(query: str, endpoint: str = ""):
     """Make an IGDB API request/query to the specified endpoint
     and return the decoded response as json.
 
     Request to /games endpoint by default if no endpoint arg given"""
+    from .asgi import IGDBsession
 
     # The data to send in the body of the request
     # can be a FormData object or anything that can be passed into FormData,
