@@ -7,3 +7,6 @@
 *.pyc
 
 _*
+
+.qtcreator
+build
