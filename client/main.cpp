@@ -20,7 +20,7 @@ int main(int argc, char *argv[])
     }
     MainWindow w;
 
-    w.setCentralWidget(new GameDetails);
+    // w.setCentralWidget(new GameDetails);
 
     w.show();
     return QApplication::exec();

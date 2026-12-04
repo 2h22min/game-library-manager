@@ -3,6 +3,7 @@
 
 #include "platform.h"
 
+#include <QJsonObject>
 #include <QString>
 #include <set>
 
@@ -11,6 +12,8 @@ class Game
 {
 public:
     Game();
+    Game(QJsonObject);
+    QString _id;
     QString title;
     Platform platform;
     QString description;

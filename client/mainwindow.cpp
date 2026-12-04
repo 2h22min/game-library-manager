@@ -1,8 +1,5 @@
 #include "mainwindow.h"
 
-#include "game.h"
-#include "platform.h"
-
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -11,29 +8,11 @@
 #include <QSortFilterProxyModel>
 #include <QStandardItemModel>
 #include <QTableView>
+#include <QMessageBox>
+#include <QJsonArray>
+#include <QJsonObject>
 
 //[helpers]
-static QStandardItemModel *GameLibraryModel(QObject *parent)
-{
-    auto *model = new QStandardItemModel(0, 4, parent);
-    model->setHorizontalHeaderLabels({"Title", "Platform", "Genres", "Notes"});
-
-    Game gameExample;
-    gameExample.title = "Risk of Rain 2";
-    gameExample.platform = Platform();
-    gameExample.platform.name = "Steam";
-    const Game games[] = { gameExample };
-
-    for (const Game &g : games) {
-        auto *gameTitle = new QStandardItem(g.title);
-        auto *platformName = new QStandardItem(g.platform.name);
-        platformName->setTextAlignment(Qt::AlignCenter);
-
-        model->appendRow({gameTitle, platformName});
-    }
-    return model;
-}
-
 static void configureTable(QTableView *table)
 {
     table->setSelectionBehavior(QAbstractItemView::SelectRows);   // click = the whole row
@@ -47,43 +26,51 @@ static void configureTable(QTableView *table)
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
+    central = new QWidget;
+    model = new GameLibraryModel(central);
+    netManager = new QNetworkAccessManager(this);
+    netReply = nullptr;
+
+    QNetworkRequest req{QUrl(QString("http://localhost:3000/games/basic"))};
+    netReply = netManager->get(req);
+    connect(netReply,&QNetworkReply::readyRead,this,&MainWindow::readData);
+    connect(netReply,&QNetworkReply::finished,this,&MainWindow::finishReading);
+
     resize(720, 480);
     setWindowTitle("Videogame Library Manager");
-    QWidget *central = setTableView();
+    setTableView();
     setCentralWidget(central);
 }
 
-QWidget *setTableView()
+QWidget* MainWindow::setTableView()
 {
-    auto *window = new QWidget;
-    QStandardItemModel *model = GameLibraryModel(window);
-    auto *proxy = new QSortFilterProxyModel(window);        // a layer between model and view
+    auto *proxy = new QSortFilterProxyModel(central);        // a layer between model and view
     proxy->setSourceModel(model);
     proxy->setFilterKeyColumn(0);
     proxy->setFilterCaseSensitivity(Qt::CaseInsensitive);
 
-    auto *table = new QTableView(window);
+    auto *table = new QTableView(central);
     table->setModel(proxy);                                 // the VIEW gets the proxy, not the model
     configureTable(table);
     table->setSortingEnabled(true);                         // click a column header to sort
     table->sortByColumn(-1, Qt::AscendingOrder);            // ...but start unsorted
 
-    auto *filter = new QLineEdit(window);
+    auto *filter = new QLineEdit(central);
     filter->setPlaceholderText("Filter games...");
     filter->setClearButtonEnabled(true);
     QObject::connect(filter, &QLineEdit::textChanged, proxy,
                      &QSortFilterProxyModel::setFilterFixedString);
 
-    auto *info = new QLabel(window);
-    auto updateInfo = [proxy, model, info]() {
+    auto *info = new QLabel(central);
+    auto updateInfo = [proxy, this, info]() {
         info->setText(QString("%1 of %2 games shown").arg(proxy->rowCount()).arg(model->rowCount()));
     };
     updateInfo();
-    QObject::connect(proxy, &QSortFilterProxyModel::rowsInserted, window, updateInfo);
-    QObject::connect(proxy, &QSortFilterProxyModel::rowsRemoved, window, updateInfo);
+    QObject::connect(proxy, &QSortFilterProxyModel::rowsInserted, central, updateInfo);
+    QObject::connect(proxy, &QSortFilterProxyModel::rowsRemoved, central, updateInfo);
 
-    auto *removeButton = new QPushButton("Remove selected rows", window);
-    QObject::connect(removeButton, &QPushButton::clicked, window, [table, proxy, model]() {
+    auto *removeButton = new QPushButton("Remove selected rows", central);
+    QObject::connect(removeButton, &QPushButton::clicked, central, [table, proxy, this]() {
         QList<int> rows;
         for (const QModelIndex &proxyIndex : table->selectionModel()->selectedRows()) {
             rows << proxy->mapToSource(proxyIndex).row();
@@ -93,12 +80,34 @@ QWidget *setTableView()
             model->removeRow(row);          // remove from the SOURCE model
     });
 
-    auto *layout = new QVBoxLayout(window);
+    auto *layout = new QVBoxLayout(central);
     layout->addWidget(filter);
     layout->addWidget(table, 1);
     layout->addWidget(info);
     layout->addWidget(removeButton);
-    return window;
+    return central;
+}
+
+void MainWindow::readData()
+{
+    dataBuffer.append(netReply->readAll());
+}
+
+void MainWindow::finishReading()
+{
+    if (netReply->error() != QNetworkReply::NoError) {
+        qDebug() << "Error: " << netReply->errorString();
+        QMessageBox::warning(this,"Error",QString("Request[Error] : %1").arg(netReply->errorString()));
+    } else {
+        //CONVERT THE DATA FROM A JSON DOC TO A JSON ARRAY
+        QJsonArray gamesInfo = QJsonDocument::fromJson(dataBuffer).array();
+
+        for (auto gameDataRef : gamesInfo) {
+            QJsonObject gameData = gameDataRef.toObject();  // convert JsonValueRef
+            Game *game = new Game(gameData);
+            model->appendGameRow(game);
+        }
+    }
 }
 
 MainWindow::~MainWindow() = default;
