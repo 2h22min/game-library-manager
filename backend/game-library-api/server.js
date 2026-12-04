@@ -35,6 +35,24 @@ app.get("/games", async (req, res) => {
     }
 });
 
+// GET /games/basic: return games with fewer fields and nested platform data (for home screen)
+app.get("/games/basic", async (req, res) => {
+    try {
+        const games = await db.collection("game").aggregate([
+            { $lookup: { from: "platform", localField: "platform_id",
+                foreignField: "platform_id", as: "platform" } },
+            { $unwind: { path: "$platform", preserveNullAndEmptyArrays: true}},
+            { $project: { platform_id: 1, platform: "$platform.name",
+                title: 1, genres: 1, notes: 1 } }
+        ]).toArray();
+        res.status(200).json(games);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json(
+            { error: "Could not read games from the database" });
+    }
+});
+
 // 6. GET /games/search?query=...: search games with the text index
 app.get("/games/search", async (req, res) => {
     try {
