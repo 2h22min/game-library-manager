@@ -1,13 +1,14 @@
 #ifndef GAMEDETAILS_H
 #define GAMEDETAILS_H
 
+#include "game.h"
 #include <QWidget>
 
 class GameDetails : public QWidget
 {
     Q_OBJECT
 public:
-    explicit GameDetails(QWidget *parent = nullptr);
+    explicit GameDetails(Game *game = new Game, QWidget *parent = nullptr);
 
 signals:
 };

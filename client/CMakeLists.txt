@@ -30,6 +30,7 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         game.h game.cpp
         platform.h platform.cpp
         gamelibrarymodel.h gamelibrarymodel.cpp
+        persistence.cpp
     )
 # Define target properties for Android with Qt 6 as:
 #    set_property(TARGET GameLibraryClient APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR

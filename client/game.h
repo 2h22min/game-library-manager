@@ -3,21 +3,22 @@
 
 #include "platform.h"
 
+#include <QObject>
 #include <QJsonObject>
-#include <QString>
-#include <set>
 
-
-class Game
+class Game : public QObject
 {
+    Q_OBJECT
 public:
-    Game();
-    Game(QJsonObject);
+    explicit Game(QObject *parent = nullptr);
+    Game(QJsonObject data, QObject *parent = nullptr);
+    QJsonObject toJSON();
+
     QString _id;
     QString title;
     Platform platform;
     QString description;
-    std::set<QString> genres;
+    QStringList genres;
     int release_year;
     std::set<int> developer_id;
     QString notes;

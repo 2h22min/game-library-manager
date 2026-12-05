@@ -6,11 +6,14 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSortFilterProxyModel>
+#include <QAbstractItemView>
 #include <QStandardItemModel>
 #include <QTableView>
 #include <QMessageBox>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QMenuBar>
+#include <QMenu>
 
 //[helpers]
 static void configureTable(QTableView *table)
@@ -26,51 +29,99 @@ static void configureTable(QTableView *table)
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
-    central = new QWidget;
-    model = new GameLibraryModel(central);
+    home = new QWidget;
+    model = new GameLibraryModel(home);
     netManager = new QNetworkAccessManager(this);
     netReply = nullptr;
-
-    QNetworkRequest req{QUrl(QString("http://localhost:3000/games/basic"))};
-    netReply = netManager->get(req);
-    connect(netReply,&QNetworkReply::readyRead,this,&MainWindow::readData);
-    connect(netReply,&QNetworkReply::finished,this,&MainWindow::finishReading);
 
     resize(720, 480);
     setWindowTitle("Videogame Library Manager");
     setTableView();
-    setCentralWidget(central);
+    setCentralWidget(home);
+
+    auto *newAction = new QAction("&New library", this);
+    newAction->setShortcut(QKeySequence::New);
+    connect(newAction, &QAction::triggered, this, &MainWindow::newFile);
+
+    auto *openAction = new QAction("&Open library...", this);
+    openAction->setShortcut(QKeySequence::Open);
+    connect(openAction, &QAction::triggered, this, &MainWindow::open);
+
+    auto *saveAsAction = new QAction("&Save library As...", this);
+    saveAsAction->setShortcut(QKeySequence::SaveAs);
+    connect(saveAsAction, &QAction::triggered, this, &MainWindow::saveAs);
+
+    loadCloudAction = new QAction("Load library from cloud", this);
+    loadCloudAction->setEnabled(!offline);
+    connect(loadCloudAction, &QAction::triggered, this, &MainWindow::loadCloud);
+
+    saveCloudAction = new QAction("Save library to cloud", this);
+    saveCloudAction->setEnabled(!offline);
+    connect(saveCloudAction, &QAction::triggered, this, &MainWindow::saveCloud);
+
+    auto *offlineAction = new QAction("Offline mode", this);
+    offlineAction->setCheckable(true);
+    offlineAction->setChecked(offline);
+    connect(offlineAction, &QAction::toggled, this, [this](bool checked) {
+        offline = checked;
+        loadCloudAction->setEnabled(!checked);
+        saveCloudAction->setEnabled(!checked);
+    });
+
+    auto *quitAction = new QAction("&Quit", this);
+    quitAction->setShortcut(QKeySequence("Ctrl+Q"));
+    connect(quitAction, &QAction::triggered, this, &QWidget::close);   // close() -> closeEvent()
+
+    QMenu *fileMenu = menuBar()->addMenu("&File");
+    fileMenu->addAction(newAction);
+    fileMenu->addAction(openAction);
+    fileMenu->addAction(saveAsAction);
+    fileMenu->addSeparator();
+    fileMenu->addAction(loadCloudAction);
+    fileMenu->addAction(saveCloudAction);
+    fileMenu->addAction(offlineAction);
+    fileMenu->addSeparator();
+    fileMenu->addAction(quitAction);
+
+    setCurrentFile(QString());
+    if (offline) {
+        // TODO: get last opened file path from settings
+        // openFile(m_path);
+    } else {
+        loadCloud();
+    }
 }
 
 QWidget* MainWindow::setTableView()
 {
-    auto *proxy = new QSortFilterProxyModel(central);        // a layer between model and view
+    auto *proxy = new QSortFilterProxyModel(home);        // a layer between model and view
     proxy->setSourceModel(model);
     proxy->setFilterKeyColumn(0);
     proxy->setFilterCaseSensitivity(Qt::CaseInsensitive);
 
-    auto *table = new QTableView(central);
+    auto *table = new QTableView(home);
     table->setModel(proxy);                                 // the VIEW gets the proxy, not the model
     configureTable(table);
     table->setSortingEnabled(true);                         // click a column header to sort
     table->sortByColumn(-1, Qt::AscendingOrder);            // ...but start unsorted
+    connect(table, &QAbstractItemView::activated, this, &MainWindow::openDetails);
 
-    auto *filter = new QLineEdit(central);
+    auto *filter = new QLineEdit(home);
     filter->setPlaceholderText("Filter games...");
     filter->setClearButtonEnabled(true);
     QObject::connect(filter, &QLineEdit::textChanged, proxy,
                      &QSortFilterProxyModel::setFilterFixedString);
 
-    auto *info = new QLabel(central);
+    auto *info = new QLabel(home);
     auto updateInfo = [proxy, this, info]() {
         info->setText(QString("%1 of %2 games shown").arg(proxy->rowCount()).arg(model->rowCount()));
     };
     updateInfo();
-    QObject::connect(proxy, &QSortFilterProxyModel::rowsInserted, central, updateInfo);
-    QObject::connect(proxy, &QSortFilterProxyModel::rowsRemoved, central, updateInfo);
+    QObject::connect(proxy, &QSortFilterProxyModel::rowsInserted, home, updateInfo);
+    QObject::connect(proxy, &QSortFilterProxyModel::rowsRemoved, home, updateInfo);
 
-    auto *removeButton = new QPushButton("Remove selected rows", central);
-    QObject::connect(removeButton, &QPushButton::clicked, central, [table, proxy, this]() {
+    auto *removeButton = new QPushButton("Remove selected rows", home);
+    QObject::connect(removeButton, &QPushButton::clicked, home, [table, proxy, this]() {
         QList<int> rows;
         for (const QModelIndex &proxyIndex : table->selectionModel()->selectedRows()) {
             rows << proxy->mapToSource(proxyIndex).row();
@@ -80,34 +131,19 @@ QWidget* MainWindow::setTableView()
             model->removeRow(row);          // remove from the SOURCE model
     });
 
-    auto *layout = new QVBoxLayout(central);
+    auto *layout = new QVBoxLayout(home);
     layout->addWidget(filter);
     layout->addWidget(table, 1);
     layout->addWidget(info);
     layout->addWidget(removeButton);
-    return central;
+    return home;
 }
 
-void MainWindow::readData()
-{
-    dataBuffer.append(netReply->readAll());
-}
-
-void MainWindow::finishReading()
-{
-    if (netReply->error() != QNetworkReply::NoError) {
-        qDebug() << "Error: " << netReply->errorString();
-        QMessageBox::warning(this,"Error",QString("Request[Error] : %1").arg(netReply->errorString()));
-    } else {
-        //CONVERT THE DATA FROM A JSON DOC TO A JSON ARRAY
-        QJsonArray gamesInfo = QJsonDocument::fromJson(dataBuffer).array();
-
-        for (auto gameDataRef : gamesInfo) {
-            QJsonObject gameData = gameDataRef.toObject();  // convert JsonValueRef
-            Game *game = new Game(gameData);
-            model->appendGameRow(game);
-        }
-    }
+void MainWindow::openDetails(QModelIndex index) {
+    QString _id = index.data(Qt::UserRole).toString();
+    // TODO: get full data in details screen
+    details = new GameDetails(model->getGame(_id), this);
+    setCentralWidget(details);
 }
 
 MainWindow::~MainWindow() = default;

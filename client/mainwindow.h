@@ -2,6 +2,7 @@
 #define MAINWINDOW_H
 
 #include "game.h"
+#include "gamedetails.h"
 #include "gamelibrarymodel.h"
 #include "platform.h"
 
@@ -18,16 +19,33 @@ public:
     ~MainWindow() override;
 
 private slots:
-    // void onGameActivated(Game game);
+    void openDetails(QModelIndex index);
     void readData();
     void finishReading();
+    void newFile();
+    void open();
+    bool saveAs();
+    void loadCloud();
+    bool saveCloud();
 private:
-    QWidget *central;
+    QWidget *setTableView();
+    void loadJSONGames(QByteArray &json);
+    bool maybeSave();
+    void setCurrentFile(const QString &path);
+    bool openFile(const QString &path);
+    bool saveFile(const QString &path);
+    bool save();
+
+    QWidget *home;
+    GameDetails *details;
     GameLibraryModel *model;
     QNetworkAccessManager *netManager;  // to send and receive network messages
     QNetworkReply *netReply;    // response from API to sent QNetworkRequest
     QByteArray dataBuffer;  // to contain the data received from the API
-    QWidget *setTableView();
+    bool offline = false;
+    QAction *loadCloudAction;
+    QAction *saveCloudAction;
+    QString m_path;
 };
 
 

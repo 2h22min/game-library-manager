@@ -1,0 +1,158 @@
+#include "mainwindow.h"
+
+#include <QFile>
+#include <QJsonDocument>
+#include <QSaveFile>
+#include <QStatusBar>
+#include <QMessageBox>
+#include <QFileDialog>
+#include <QJsonArray>
+#include <QPushButton>
+
+bool MainWindow::saveFile(const QString &path)
+{
+    // QSaveFile writes into a temporary file and replaces the real one only in commit().
+    // A crash or a full disk in the middle of saving can't destroy the old file.
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        QMessageBox::warning(this, "Save", QString("Cannot write %1:\n%2").arg(path, file.errorString()));
+        return false;
+    }
+
+    auto libraryArray = QJsonArray();
+    for (Game* value : std::as_const(model->games)) // only values (not hash keys)
+        libraryArray.append(value->toJSON());
+    QJsonDocument document = QJsonDocument(libraryArray);
+    QTextStream out(&file);
+    out.setEncoding(QStringConverter::Utf8);
+    out << document.toJson(QJsonDocument::Compact);
+    out.flush();
+
+    if (!file.commit()) {                   // THIS is the moment the file really changes
+        QMessageBox::warning(this, "Save", QString("Cannot save %1:\n%2").arg(path, file.errorString()));
+        return false;
+    }
+
+    setCurrentFile(path);
+    statusBar()->showMessage("Saved", 2000);
+    return true;
+}
+
+bool MainWindow::openFile(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        QMessageBox::warning(this, "Open", QString("Cannot open %1:\n%2").arg(path, file.errorString()));
+        return false;
+    }
+
+    QByteArray json = file.readAll();
+    loadJSONGames(json);
+
+    setCurrentFile(path);
+    return true;
+}
+
+void MainWindow::setCurrentFile(const QString &path)
+{
+    m_path = path;
+}
+
+bool MainWindow::maybeSave()
+{
+    if (model->rowCount() == 0)
+        return true;    // nothing to lose
+
+    const auto answer = QMessageBox::question(
+        this, "MainWindow", "Save your library?",
+        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
+
+    if (answer == QMessageBox::Save)
+        return saveAs();    // false if the user cancels or saving fails
+    if (answer == QMessageBox::Cancel)
+        return false;
+    return true;    // Discard
+}
+
+void MainWindow::newFile()
+{
+    if (!maybeSave())
+        return;
+    // m_editor->clear();
+    setCurrentFile(QString());
+}
+
+void MainWindow::open()
+{
+    if (!maybeSave())
+        return;
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Open"), QString(), "(*.json)");
+    if (!path.isEmpty())
+        openFile(path);
+}
+
+bool MainWindow::save()
+{
+    return saveAs();
+}
+
+bool MainWindow::saveAs()
+{
+    const QString path = QFileDialog::getSaveFileName(
+        this, tr("Save library as JSON"), m_path, "(*.json)");
+    if (path.isEmpty())
+        return false;   // Cancel
+    return saveFile(path);
+}
+
+void MainWindow::loadCloud() {
+    if (!maybeSave())
+        return;
+    QNetworkRequest req{QUrl(QString("http://localhost:3000/games/basic"))};
+    netReply = netManager->get(req);
+    connect(netReply, &QNetworkReply::readyRead, this, &MainWindow::readData);
+    connect(netReply, &QNetworkReply::finished, this, &MainWindow::finishReading);
+}
+
+bool MainWindow::saveCloud() { return true; }   // TODO
+
+void MainWindow::readData()
+{
+    dataBuffer.append(netReply->readAll());
+}
+
+void MainWindow::finishReading()
+{
+    if (netReply->error() != QNetworkReply::NoError) {
+        qDebug() << "Network error: " << netReply->errorString();
+
+        QMessageBox msgBox(this);
+        msgBox.setIcon(QMessageBox::Warning);
+        msgBox.setWindowTitle("Network error");
+        msgBox.setText(QString("Request[Error] : %1").arg(netReply->errorString()));
+        msgBox.setInformativeText("Is the server configured and running?");
+        QPushButton *offlineButton = msgBox.addButton(tr("Switch to offline mode"), QMessageBox::AcceptRole);
+        msgBox.setDefaultButton(offlineButton);
+        msgBox.exec();
+        if (msgBox.clickedButton() == offlineButton) {
+            offline = true;
+        }
+    } else {
+        loadJSONGames(dataBuffer);
+    }
+}
+
+void MainWindow::loadJSONGames(QByteArray &json)
+{
+    model->removeRows(0, model->rowCount());
+
+    //CONVERT THE DATA FROM A JSON DOC TO A JSON ARRAY
+    QJsonArray gamesInfo = QJsonDocument::fromJson(json).array();
+
+    for (auto gameDataRef : gamesInfo) {
+        QJsonObject gameData = gameDataRef.toObject();  // convert JsonValueRef
+        Game *game = new Game(gameData);
+        model->appendGameRow(game);
+    }
+}
