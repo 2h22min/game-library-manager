@@ -9,6 +9,8 @@
 #include <QMainWindow>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QStackedWidget>
+#include <QDataWidgetMapper>
 
 class MainWindow : public QMainWindow
 {
@@ -17,6 +19,7 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
+    void openHome();
 
 private slots:
     void openDetails(QModelIndex index);
@@ -25,20 +28,24 @@ private slots:
     void newFile();
     void open();
     bool saveAs();
-    void loadCloud();
+    void load();
     bool saveCloud();
 private:
     QWidget *setTableView();
+    void loadCloud();
     void loadJSONGames(QByteArray &json);
     bool maybeSave();
     void setCurrentFile(const QString &path);
+    QString getLastFileOrDefault();
     bool openFile(const QString &path);
     bool saveFile(const QString &path);
     bool save();
 
+    QStackedWidget *central;
     QWidget *home;
     GameDetails *details;
     GameLibraryModel *model;
+    QDataWidgetMapper *modelMapper;
     QNetworkAccessManager *netManager;  // to send and receive network messages
     QNetworkReply *netReply;    // response from API to sent QNetworkRequest
     QByteArray dataBuffer;  // to contain the data received from the API

@@ -1,53 +1,42 @@
 #include "gamedetails.h"
 
-#include <QComboBox>
 #include <QCompleter>
 #include <QDate>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QLineEdit>
 #include <QListView>
 #include <QPushButton>
 #include <QSpinBox>
-#include <QStringListModel>
-#include <QTextEdit>
 
-GameDetails::GameDetails(Game *game, QWidget *parent)
+GameDetails::GameDetails(QWidget *parent)
     : QWidget{parent}
 {
-    auto *gameTitle = new QLineEdit(this);
+    gameTitle = new QLineEdit(this);
     gameTitle->setPlaceholderText("Game title");
-    gameTitle->setText(game->title);
 
-    auto *platformBox = new QComboBox(this);
-    if (game->platform.name.isEmpty()) {
-        QStringList platformExamples = {"Steam", "Epic Games", "PlayStation", "Nintendo Switch"};
-        QStringList savedPlatforms;
-        for (const QString &platformName : platformExamples) {
-            savedPlatforms << platformName;
-        }
-
-        QCompleter *platformCompleter = new QCompleter(savedPlatforms, this);
-        platformCompleter->setCaseSensitivity(Qt::CaseInsensitive);
-        platformCompleter->setCompletionMode(QCompleter::InlineCompletion);
-        platformCompleter->setFilterMode(Qt::MatchContains);
-
-        platformBox->addItems(platformExamples);
-        platformBox->setEditable(true);
-        platformBox->setCompleter(platformCompleter);
-    } else {
-        platformBox->addItem(game->platform.name);
-        platformBox->setDisabled(true);
+    platformBox = new QComboBox(this);
+    QStringList platformExamples = {"Steam", "Epic Games", "PlayStation",
+                                    "Nintendo Switch"};
+    QStringList savedPlatforms;
+    for (const QString &platformName : platformExamples) {
+        savedPlatforms << platformName;
     }
 
-    auto *genresModel = new QStringListModel(this);
-    genresModel->setStringList(game->genres);
+    QCompleter *platformCompleter = new QCompleter(savedPlatforms, this);
+    platformCompleter->setCaseSensitivity(Qt::CaseInsensitive);
+    platformCompleter->setCompletionMode(QCompleter::InlineCompletion);
+    platformCompleter->setFilterMode(Qt::MatchContains);
+
+    platformBox->addItems(platformExamples);
+    platformBox->setEditable(true);
+    platformBox->setCompleter(platformCompleter);
+
+    genresModel = new QStringListModel(this);
 
     auto *genresView = new QListView(this);
     genresView->setModel(genresModel);
 
     QStringList genreExamples = {"Puzzle", "FPS", "Roguelike", "3D Platformer"};
-    QStringList savedGenres;
     for (const QString &genreName : genreExamples) {
         savedGenres << genreName;
     }
@@ -56,39 +45,43 @@ GameDetails::GameDetails(Game *game, QWidget *parent)
     genreCompleter->setCaseSensitivity(Qt::CaseInsensitive);
     genreCompleter->setFilterMode(Qt::MatchContains);
 
-    auto *genreInput = new QLineEdit(this);
+    genreInput = new QLineEdit(this);
     genreInput->setPlaceholderText("e.g. Puzzle, FPS");
     genreInput->setCompleter(genreCompleter);
 
     auto *addGenreButton = new QPushButton("Add", this);
     auto *removeGenreButton = new QPushButton("Remove selected", this);
-    QObject::connect(addGenreButton, &QPushButton::clicked, game,
-        [game, genresModel, genreInput]() {
-            QString newGenre = genreInput->text();
-            if (newGenre.isEmpty())
-                return;
-            if (!game->genres.contains(newGenre, Qt::CaseInsensitive))
-                game->genres.append(newGenre);
-            genresModel->setStringList(game->genres);
-            genreInput->clear();
+    QObject::connect(addGenreButton, &QPushButton::clicked, this, [this]() {
+        QString newGenre = genreInput->text();
+        if (newGenre.isEmpty())
+            return;
+        if (!currentGenres.contains(newGenre, Qt::CaseInsensitive))
+            currentGenres.append(newGenre);
+        genresModel->setStringList(currentGenres);
+        genreInput->clear();
     });
-    QObject::connect(removeGenreButton, &QPushButton::clicked, game,
-        [game, genresModel, genresView]() {
+    QObject::connect(removeGenreButton, &QPushButton::clicked, this,
+        [this, genresView]() {
             QVariant removeGenre = genresView->currentIndex().data();
-            if (game->genres.removeOne(removeGenre.toString()))
-                game->genres.squeeze(); // reduce allocated memory if removed
+            if (currentGenres.removeOne(removeGenre.toString()))
+                currentGenres.squeeze(); // reduce allocated memory if removed
             genresModel->removeRow(genresView->currentIndex().row()); // -1 when nothing is current: harmless
     });
 
-    auto *description = new QTextEdit(this);
+    description = new QTextEdit(this);
     description->setPlaceholderText("Description");
-    description->setText(game->description);
 
-    auto *notes = new QTextEdit(this);
+    notes = new QTextEdit(this);
     notes->setPlaceholderText("Personal notes");
-    notes->setText(game->notes);
 
     auto *submit = new QPushButton("Save", this);
+    QObject::connect(submit, &QPushButton::clicked, this, [this]() {
+        game->title = gameTitle->text();
+        game->description = description->toPlainText();
+        game->genres.swap(currentGenres);
+        game->notes = notes->toPlainText();
+        emit savedDetails();
+    });
 
     auto *form = new QGridLayout();
     form->addWidget(new QLabel("Game title:", this),    0, 0);
@@ -116,4 +109,22 @@ GameDetails::GameDetails(Game *game, QWidget *parent)
     layout->addLayout(form);
     layout->addStretch();
     layout->addLayout(buttonRow);
+}
+
+void GameDetails::setGame(Game *game)  {
+    this->game = game;
+    platformBox->setEnabled(false);
+    currentGenres = game->genres;
+    genresModel->setStringList(currentGenres);
+    description->setText(game->description);
+}
+
+void GameDetails::resetForm() {
+    this->game = nullptr;
+    gameTitle->clear();
+    platformBox->setEnabled(true);
+    currentGenres.clear();
+    genresModel->setStringList(currentGenres);
+    description->clear();
+    notes->clear();
 }

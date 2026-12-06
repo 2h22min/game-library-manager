@@ -26,18 +26,27 @@ static void configureTable(QTableView *table)
 }
 //[/helpers]
 
-MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent)
-{
-    home = new QWidget;
+MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
+    home = new QWidget(this);
     model = new GameLibraryModel(home);
+    details = new GameDetails(this);
+    QObject::connect(details, &GameDetails::savedDetails, this, [this]() {
+        saveFile(m_path);
+        // TODO: also save to cloud database if not offline
+        openHome();
+    });
+
+    central = new QStackedWidget;
+    central->addWidget(home);
+    central->addWidget(details);
+
     netManager = new QNetworkAccessManager(this);
     netReply = nullptr;
 
     resize(720, 480);
     setWindowTitle("Videogame Library Manager");
     setTableView();
-    setCentralWidget(home);
+    setCentralWidget(central);
 
     auto *newAction = new QAction("&New library", this);
     newAction->setShortcut(QKeySequence::New);
@@ -53,7 +62,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     loadCloudAction = new QAction("Load library from cloud", this);
     loadCloudAction->setEnabled(!offline);
-    connect(loadCloudAction, &QAction::triggered, this, &MainWindow::loadCloud);
+    connect(loadCloudAction, &QAction::triggered, this, &MainWindow::load);
 
     saveCloudAction = new QAction("Save library to cloud", this);
     saveCloudAction->setEnabled(!offline);
@@ -70,7 +79,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     auto *quitAction = new QAction("&Quit", this);
     quitAction->setShortcut(QKeySequence("Ctrl+Q"));
-    connect(quitAction, &QAction::triggered, this, &QWidget::close);   // close() -> closeEvent()
+    connect(quitAction, &QAction::triggered, this,
+            &QWidget::close); // close() -> closeEvent()
 
     QMenu *fileMenu = menuBar()->addMenu("&File");
     fileMenu->addAction(newAction);
@@ -83,13 +93,8 @@ MainWindow::MainWindow(QWidget *parent)
     fileMenu->addSeparator();
     fileMenu->addAction(quitAction);
 
-    setCurrentFile(QString());
-    if (offline) {
-        // TODO: get last opened file path from settings
-        // openFile(m_path);
-    } else {
-        loadCloud();
-    }
+    setCurrentFile(getLastFileOrDefault());
+    openHome();
 }
 
 QWidget* MainWindow::setTableView()
@@ -98,6 +103,13 @@ QWidget* MainWindow::setTableView()
     proxy->setSourceModel(model);
     proxy->setFilterKeyColumn(0);
     proxy->setFilterCaseSensitivity(Qt::CaseInsensitive);
+
+    // map details form fields to proxy rows
+    modelMapper = new QDataWidgetMapper;
+    modelMapper->setModel(proxy);
+    modelMapper->addMapping(details->gameTitle, 0);
+    modelMapper->addMapping(details->platformBox, 1);
+    modelMapper->addMapping(details->notes, 3);
 
     auto *table = new QTableView(home);
     table->setModel(proxy);                                 // the VIEW gets the proxy, not the model
@@ -139,11 +151,21 @@ QWidget* MainWindow::setTableView()
     return home;
 }
 
+void MainWindow::openHome() {
+    central->setCurrentWidget(home);
+    if (offline) {
+        openFile(m_path);
+    } else {
+        loadCloud();
+    }
+}
+
 void MainWindow::openDetails(QModelIndex index) {
     QString _id = index.data(Qt::UserRole).toString();
     // TODO: get full data in details screen
-    details = new GameDetails(model->getGame(_id), this);
-    setCentralWidget(details);
+    details->setGame(model->getGame(_id));
+    modelMapper->setCurrentIndex(index.row());
+    central->setCurrentWidget(details);
 }
 
 MainWindow::~MainWindow() = default;

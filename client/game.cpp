@@ -14,6 +14,8 @@ Game::Game(QJsonObject data, QObject *parent) : QObject(parent) {
     platform = Platform();
     platform.platform_id = data["platform_id"].toInt();
     platform.name = data["platform"].toString();
+    description = data["description"].toString();
+    release_year = data["release_year"].toInt();
     notes = data["notes"].toString();
 }
 

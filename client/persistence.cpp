@@ -8,6 +8,7 @@
 #include <QFileDialog>
 #include <QJsonArray>
 #include <QPushButton>
+#include <QStandardPaths>
 
 bool MainWindow::saveFile(const QString &path)
 {
@@ -58,6 +59,15 @@ void MainWindow::setCurrentFile(const QString &path)
     m_path = path;
 }
 
+QString MainWindow::getLastFileOrDefault()
+{
+    // TODO: get last opened file path from settings
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QDir().mkpath(dir);     // create the folder (and parents) if missing
+    const QString path = QDir(dir).filePath("tasks.json");   // joins with the right separator
+    return path;
+}
+
 bool MainWindow::maybeSave()
 {
     if (model->rowCount() == 0)
@@ -106,9 +116,15 @@ bool MainWindow::saveAs()
     return saveFile(path);
 }
 
-void MainWindow::loadCloud() {
+void MainWindow::load()
+{
     if (!maybeSave())
         return;
+    loadCloud();
+}
+
+void MainWindow::loadCloud() {
+    dataBuffer.clear();
     QNetworkRequest req{QUrl(QString("http://localhost:3000/games/basic"))};
     netReply = netManager->get(req);
     connect(netReply, &QNetworkReply::readyRead, this, &MainWindow::readData);
@@ -148,7 +164,8 @@ void MainWindow::loadJSONGames(QByteArray &json)
     model->removeRows(0, model->rowCount());
 
     //CONVERT THE DATA FROM A JSON DOC TO A JSON ARRAY
-    QJsonArray gamesInfo = QJsonDocument::fromJson(json).array();
+    QJsonParseError parseErr;
+    QJsonArray gamesInfo = QJsonDocument::fromJson(json, &parseErr).array();
 
     for (auto gameDataRef : gamesInfo) {
         QJsonObject gameData = gameDataRef.toObject();  // convert JsonValueRef
