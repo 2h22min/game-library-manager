@@ -30,6 +30,7 @@ void GameLibraryModel::appendGameRow(Game *game) {
 
     auto *notes = new QStandardItem(game->notes);
     notes->setData(game_id, Qt::UserRole);
+    notes->setEditable(false); // TODO: editable from view with persistence
 
     appendRow({gameTitle, platformName, genres, notes});
 }

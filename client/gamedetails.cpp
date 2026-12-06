@@ -74,9 +74,15 @@ GameDetails::GameDetails(QWidget *parent)
     notes = new QTextEdit(this);
     notes->setPlaceholderText("Personal notes");
 
+    auto *back = new QPushButton("Back", this);
+    QObject::connect(back, &QPushButton::clicked, this, [this]() {
+        emit backClicked();
+    });
+
     auto *submit = new QPushButton("Save", this);
     QObject::connect(submit, &QPushButton::clicked, this, [this]() {
         game->title = gameTitle->text();
+        game->platform.name = platformBox->currentText();
         game->description = description->toPlainText();
         game->genres.swap(currentGenres);
         game->notes = notes->toPlainText();
@@ -100,6 +106,7 @@ GameDetails::GameDetails(QWidget *parent)
     // Button pushed to the right
     auto *buttonRow = new QHBoxLayout();
     buttonRow->addStretch();
+    buttonRow->addWidget(back);
     buttonRow->addWidget(submit);
 
     // Main vertical layout holds everything
@@ -113,14 +120,15 @@ GameDetails::GameDetails(QWidget *parent)
 
 void GameDetails::setGame(Game *game)  {
     this->game = game;
-    platformBox->setEnabled(false);
+    if (!game->platform.name.isEmpty())
+        platformBox->setEnabled(false);
     currentGenres = game->genres;
     genresModel->setStringList(currentGenres);
     description->setText(game->description);
 }
 
 void GameDetails::resetForm() {
-    this->game = nullptr;
+    this->game = new Game;
     gameTitle->clear();
     platformBox->setEnabled(true);
     currentGenres.clear();

@@ -28,6 +28,7 @@ public:
     QTextEdit *notes;
 signals:
     void savedDetails();
+    void backClicked();
 };
 
 #endif // GAMEDETAILS_H

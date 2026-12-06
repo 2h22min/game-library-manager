@@ -15,6 +15,7 @@
 #include <QMenuBar>
 #include <QMenu>
 #include <QSettings>
+#include <QAbstractItemModel>
 
 //[helpers]
 static void configureTable(QTableView *table)
@@ -32,8 +33,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     model = new GameLibraryModel(home);
     details = new GameDetails(this);
     QObject::connect(details, &GameDetails::savedDetails, this, [this]() {
-        saveFile(m_path);
         // TODO: also save to cloud database if not offline
+        if (details->game->_id.isEmpty())
+            details->game->_id = QString("%1").arg(model->games.count());
+        model->games.insert(details->game->_id, details->game);
+        saveFile(m_path);
+        openHome();
+    });
+    QObject::connect(details, &GameDetails::backClicked, this, [this]() {
+        details->game->deleteLater();
         openHome();
     });
 
@@ -133,13 +141,19 @@ QWidget* MainWindow::setTableView()
     QObject::connect(proxy, &QSortFilterProxyModel::rowsInserted, home, updateInfo);
     QObject::connect(proxy, &QSortFilterProxyModel::rowsRemoved, home, updateInfo);
 
+    auto *addButton = new QPushButton("Add game", home);
+    QObject::connect(addButton, &QPushButton::clicked, home, [proxy, this]() {
+        model->insertRow(0);
+        openDetails(proxy->mapFromSource(model->index(0, 0)));
+    });
+
     auto *removeButton = new QPushButton("Remove selected rows", home);
     QObject::connect(removeButton, &QPushButton::clicked, home, [table, proxy, this]() {
         QList<int> rows;
         for (const QModelIndex &proxyIndex : table->selectionModel()->selectedRows()) {
             rows << proxy->mapToSource(proxyIndex).row();
             QString game_id = proxyIndex.data(Qt::UserRole).toString();
-            model->games.remove(game_id);
+            model->games.take(game_id)->deleteLater();
         }
         std::sort(rows.begin(), rows.end(), std::greater<int>());
         for (int row : rows)
@@ -149,7 +163,10 @@ QWidget* MainWindow::setTableView()
     });
 
     auto *layout = new QVBoxLayout(home);
-    layout->addWidget(filter);
+    auto *topRow = new QHBoxLayout();
+    topRow->addWidget(addButton);
+    topRow->addWidget(filter, 1);
+    layout->addLayout(topRow);
     layout->addWidget(table, 1);
     layout->addWidget(info);
     layout->addWidget(removeButton);
@@ -168,7 +185,11 @@ void MainWindow::openHome() {
 void MainWindow::openDetails(QModelIndex index) {
     QString _id = index.data(Qt::UserRole).toString();
     // TODO: get full data in details screen
-    details->setGame(model->getGame(_id));
+    if (_id.isEmpty()) {
+        details->resetForm();
+    } else {
+        details->setGame(model->getGame(_id));
+    }
     modelMapper->setCurrentIndex(index.row());
     central->setCurrentWidget(details);
 }
