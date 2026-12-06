@@ -11,6 +11,7 @@
 #include <QNetworkReply>
 #include <QStackedWidget>
 #include <QDataWidgetMapper>
+#include <QCloseEvent>
 
 class MainWindow : public QMainWindow
 {
@@ -20,6 +21,9 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
     void openHome();
+
+protected:
+    void closeEvent(QCloseEvent *event) override;
 
 private slots:
     void openDetails(QModelIndex index);
@@ -36,10 +40,12 @@ private:
     void loadJSONGames(QByteArray &json);
     bool maybeSave();
     void setCurrentFile(const QString &path);
-    QString getLastFileOrDefault();
+    QString getDefaultFile();
     bool openFile(const QString &path);
     bool saveFile(const QString &path);
     bool save();
+    void loadSettings();
+    void saveSettings();
 
     QStackedWidget *central;
     QWidget *home;
@@ -49,7 +55,8 @@ private:
     QNetworkAccessManager *netManager;  // to send and receive network messages
     QNetworkReply *netReply;    // response from API to sent QNetworkRequest
     QByteArray dataBuffer;  // to contain the data received from the API
-    bool offline = false;
+    bool offline = true;
+    QAction *offlineAction;
     QAction *loadCloudAction;
     QAction *saveCloudAction;
     QString m_path;

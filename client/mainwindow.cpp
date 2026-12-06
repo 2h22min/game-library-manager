@@ -14,6 +14,7 @@
 #include <QJsonObject>
 #include <QMenuBar>
 #include <QMenu>
+#include <QSettings>
 
 //[helpers]
 static void configureTable(QTableView *table)
@@ -68,7 +69,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     saveCloudAction->setEnabled(!offline);
     connect(saveCloudAction, &QAction::triggered, this, &MainWindow::saveCloud);
 
-    auto *offlineAction = new QAction("Offline mode", this);
+    offlineAction = new QAction("Offline mode", this);
     offlineAction->setCheckable(true);
     offlineAction->setChecked(offline);
     connect(offlineAction, &QAction::toggled, this, [this](bool checked) {
@@ -93,7 +94,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     fileMenu->addSeparator();
     fileMenu->addAction(quitAction);
 
-    setCurrentFile(getLastFileOrDefault());
+    loadSettings();
     openHome();
 }
 
@@ -166,6 +167,28 @@ void MainWindow::openDetails(QModelIndex index) {
     details->setGame(model->getGame(_id));
     modelMapper->setCurrentIndex(index.row());
     central->setCurrentWidget(details);
+}
+
+void MainWindow::loadSettings()
+{
+    QSettings settings;
+    setCurrentFile(settings.value("user/file", getDefaultFile()).toString());
+    offlineAction->setChecked(settings.value("user/offline", false).toBool());
+    restoreGeometry(settings.value("window/geometry").toByteArray());
+}
+
+void MainWindow::saveSettings()
+{
+    QSettings settings;
+    settings.setValue("user/offline", offline);
+    settings.setValue("window/geometry", saveGeometry());
+    settings.setValue("user/file", m_path);
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    saveSettings();
+    event->accept();
 }
 
 MainWindow::~MainWindow() = default;

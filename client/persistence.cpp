@@ -59,9 +59,8 @@ void MainWindow::setCurrentFile(const QString &path)
     m_path = path;
 }
 
-QString MainWindow::getLastFileOrDefault()
+QString MainWindow::getDefaultFile()
 {
-    // TODO: get last opened file path from settings
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir().mkpath(dir);     // create the folder (and parents) if missing
     const QString path = QDir(dir).filePath("tasks.json");   // joins with the right separator
