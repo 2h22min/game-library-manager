@@ -138,10 +138,14 @@ QWidget* MainWindow::setTableView()
         QList<int> rows;
         for (const QModelIndex &proxyIndex : table->selectionModel()->selectedRows()) {
             rows << proxy->mapToSource(proxyIndex).row();
+            QString game_id = proxyIndex.data(Qt::UserRole).toString();
+            model->games.remove(game_id);
         }
         std::sort(rows.begin(), rows.end(), std::greater<int>());
         for (int row : rows)
             model->removeRow(row);          // remove from the SOURCE model
+
+        saveFile(m_path);
     });
 
     auto *layout = new QVBoxLayout(home);
