@@ -1,0 +1,6 @@
+db.game.createIndex({
+    title: "text",
+    description: "text",
+    genres: "text",
+    notes: "text"
+})
