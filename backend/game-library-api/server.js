@@ -53,6 +53,32 @@ app.get("/games/basic", async (req, res) => {
     }
 });
 
+// GET /games/full/:id: return game with nested full platform data (for details)
+app.get("/games/full/:id", async (req, res) => {
+    try {
+        if (!ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ error: "Invalid _id"});
+        }
+        const id = new ObjectId(req.params.id);
+        const matches = await db.collection("game").aggregate([
+            { $match: { _id: id } },
+            { $lookup: { from: "platform", localField: "platform_id",
+                foreignField: "platform_id", as: "platform" } },
+            { $unwind: { path: "$platform", preserveNullAndEmptyArrays: true}},
+            { $project: { title: 1, platform_id: 1, description: 1, genres: 1,
+                release_year: 1, notes: 1, platform: "$platform" } }
+        ]).toArray();
+        if (matches.length == 0) {
+            return res.status(404).json({ error : `Game ${id} not found` });
+        }
+        res.status(200).json(matches[0]);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json(
+            { error: "Could not read games from the database" });
+    }
+});
+
 // 6. GET /games/search?query=...: search games with the text index
 app.get("/games/search", async (req, res) => {
     try {

@@ -8,6 +8,7 @@ class Game
 public:
     Game();
     Game(QJsonObject data);
+    void reloadFromJSON(QJsonObject data);
     QJsonObject toJSON() const;
 
     QString _id;

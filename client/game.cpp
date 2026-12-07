@@ -6,6 +6,10 @@ Game::Game() {}
 
 Game::Game(QJsonObject data) {
     _id = data["_id"].toString();
+    reloadFromJSON(data);
+}
+
+void Game::reloadFromJSON(QJsonObject data) {
     title = data["title"].toString();
     description = data["description"].toString();
     for (auto genre : data["genres"].toArray()) {
@@ -33,6 +37,5 @@ QJsonObject Game::toJSON() const {
     obj.insert("genres", genresArr);
     obj.insert("release_year", release_year);
     obj.insert("notes", notes);
-    obj.insert("platform", platform.toJSON());
     return obj;
 }

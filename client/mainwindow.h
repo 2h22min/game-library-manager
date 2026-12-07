@@ -20,6 +20,8 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
+    void cachePlatform(Platform platform);
+
 protected:
     void closeEvent(QCloseEvent *event) override;
 
@@ -28,6 +30,7 @@ private slots:
     void openDetails(QModelIndex index);
     void readData();
     void finishReading();
+    void finishReadingDetails();
     void newFile();
     void open();
     bool saveAs();
@@ -37,6 +40,7 @@ private:
     QWidget *setTableView();
     void loadCloud();
     void loadJSONGames(QByteArray &json);
+    void loadGameDetails(QString _id);
     bool maybeSave();
     void setCurrentFile(const QString &path);
     QString getDefaultFile();

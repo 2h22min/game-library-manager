@@ -7,7 +7,6 @@ GameLibraryModel::GameLibraryModel(QObject *parent) : QStandardItemModel(0, 4, p
 void GameLibraryModel::appendGameRow(Game *game) {
     auto game_id = game->_id;
     games.insert(game_id, *game);
-    platforms.insert(game->platform.platform_id, game->platform);
 
     auto *gameTitle = new QStandardItem(game->title);
     gameTitle->setData(game_id, Qt::UserRole);

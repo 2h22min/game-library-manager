@@ -14,22 +14,32 @@ GameDetails::GameDetails(QWidget *parent)
     gameTitle = new QLineEdit(this);
     gameTitle->setPlaceholderText("Game title");
 
-    platformBox = new QComboBox(this);
-    QStringList platformExamples = {"Steam", "Epic Games", "PlayStation",
-                                    "Nintendo Switch"};
-    QStringList savedPlatforms;
-    for (const QString &platformName : platformExamples) {
-        savedPlatforms << platformName;
-    }
+    platformsModel = new QStandardItemModel(this);
 
-    QCompleter *platformCompleter = new QCompleter(savedPlatforms, this);
+    QCompleter *platformCompleter = new QCompleter(this);
+    platformCompleter->setModel(platformsModel);
+    platformCompleter->setCompletionColumn(1);
     platformCompleter->setCaseSensitivity(Qt::CaseInsensitive);
     platformCompleter->setCompletionMode(QCompleter::InlineCompletion);
     platformCompleter->setFilterMode(Qt::MatchContains);
 
-    platformBox->addItems(platformExamples);
+    platformBox = new QComboBox(this);
     platformBox->setEditable(true);
     platformBox->setCompleter(platformCompleter);
+    QObject::connect(platformBox, &QComboBox::currentIndexChanged, this, [this]() {
+        setMapperIndexFromName(platformBox->currentText());
+    });
+    platformID = new QSpinBox(this);
+    platformID->setEnabled(false);
+    platformNotes = new QLineEdit(this);
+    platformURL = new QLineEdit(this);
+
+    platformsMapper = new QDataWidgetMapper;
+    platformsMapper->setModel(platformsModel);
+    platformsMapper->addMapping(platformID, 0);
+    platformsMapper->addMapping(platformBox, 1);
+    platformsMapper->addMapping(platformNotes, 2);
+    platformsMapper->addMapping(platformURL, 3);
 
     genresModel = new QStringListModel(this);
 
@@ -81,27 +91,37 @@ GameDetails::GameDetails(QWidget *parent)
 
     auto *submit = new QPushButton("Save", this);
     QObject::connect(submit, &QPushButton::clicked, this, [this]() {
-        game->title = gameTitle->text();
-        game->platform.name = platformBox->currentText();
-        game->description = description->toPlainText();
-        game->genres.swap(currentGenres);
-        game->notes = notes->toPlainText();
+        game.title = gameTitle->text();
+        game.platform.name = platformBox->currentText();
+        game.description = description->toPlainText();
+        game.genres.swap(currentGenres);
+        game.notes = notes->toPlainText();
+
+        game.platform.platform_id = platformID->value();
+        game.platform.notes = platformNotes->text();
+        game.platform.URL = platformURL->text();
         emit savedDetails();
     });
 
     auto *form = new QGridLayout();
     form->addWidget(new QLabel("Game title:", this),    0, 0);
     form->addWidget(gameTitle,                          1, 0, 1, -1); // columnSpan = -1: extend to right edge
-    form->addWidget(new QLabel("Platform:", this),      2, 0);
-    form->addWidget(platformBox,                        2, 1);
-    form->addWidget(new QLabel("Genres:", this),        2, 2, Qt::AlignRight);
-    form->addWidget(genresView,                         2, 3, 4, 1);
-    form->addWidget(genreInput,                         3, 2);
-    form->addWidget(addGenreButton,                     4, 2);
-    form->addWidget(removeGenreButton,                  5, 2);
-    form->addWidget(description,                        3, 0, -1, 2);
-    form->addWidget(notes,                              6, 2, 1, 2);
-    form->setColumnStretch(1, 1);
+    form->addWidget(description,                        2, 0, 4, 1);
+    form->addWidget(new QLabel("Personal notes", this), 6, 0);
+    form->addWidget(notes,                              7, 0, 3, 1);
+    form->addWidget(new QLabel("Genres:", this),        2, 1, Qt::Alignment({Qt::AlignBottom, Qt::AlignHCenter}));
+    form->addWidget(genresView,                         2, 2, 4, 1);
+    form->addWidget(genreInput,                         3, 1);
+    form->addWidget(addGenreButton,                     4, 1);
+    form->addWidget(removeGenreButton,                  5, 1);
+    form->addWidget(new QLabel("Platform:", this),      6, 1, Qt::AlignHCenter);
+    form->addWidget(platformBox,                        6, 2);
+    form->addWidget(new QLabel("ID", this),             7, 1, Qt::AlignRight);
+    form->addWidget(platformID,                         7, 2);
+    form->addWidget(new QLabel("Notes", this),          8, 1, Qt::AlignRight);
+    form->addWidget(platformNotes,                      8, 2);
+    form->addWidget(new QLabel("URL:", this),           9, 1, Qt::AlignRight);
+    form->addWidget(platformURL,                        9, 2);
 
     // Button pushed to the right
     auto *buttonRow = new QHBoxLayout();
@@ -118,21 +138,44 @@ GameDetails::GameDetails(QWidget *parent)
     layout->addLayout(buttonRow);
 }
 
+void GameDetails::setMapperIndexFromName(QString name)
+{
+    auto platformItems = platformsModel->findItems(name, Qt::MatchExactly, 1);
+    if (!platformItems.isEmpty())
+        platformsMapper->setCurrentIndex(platformItems.first()->row());
+}
+
 void GameDetails::setGame(Game game)  {
-    this->game = &game;
-    if (!game.platform.name.isEmpty())
+    this->game = game;
+    setMapperIndexFromName(game.platform.name);
+    if (!platformBox->currentText().isEmpty()) {
         platformBox->setEnabled(false);
+    }
     currentGenres = game.genres;
     genresModel->setStringList(currentGenres);
     description->setText(game.description);
 }
 
 void GameDetails::resetForm() {
-    this->game = new Game;
+    this->game = Game();
     gameTitle->clear();
     platformBox->setEnabled(true);
+    platformsModel->insertRow(0);
+    platformsMapper->setCurrentIndex(0);
     currentGenres.clear();
     genresModel->setStringList(currentGenres);
     description->clear();
     notes->clear();
+}
+
+void GameDetails::loadPlatform(Platform platform) {
+    auto IdItem = new QStandardItem();
+    IdItem->setData(platform.platform_id, Qt::EditRole);
+    platformsModel->appendRow({IdItem,
+        new QStandardItem(platform.name),
+        new QStandardItem(platform.notes),
+        new QStandardItem(platform.URL)
+    });
+    if (platformBox->findText(platform.name) == -1)
+        platformBox->addItem(platform.name);
 }

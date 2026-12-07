@@ -35,11 +35,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     details = new GameDetails(this);
     QObject::connect(details, &GameDetails::savedDetails, this, [this]() {
         // TODO: also save to cloud database if not offline
-        if (details->game->_id.isEmpty())
-            details->game->_id = QString("%1").arg(model->games.count());
-        model->games.insert(details->game->_id, *details->game);
-        model->platforms.insert(details->game->platform.platform_id,
-                                details->game->platform);
+        auto savedGame = details->game;
+        if (savedGame._id.isEmpty())
+            savedGame._id = QString("%1").arg(model->games.count());
+        model->games.insert(savedGame._id, savedGame);
+
+        auto oldPlatform = model->getPlatform(savedGame.platform.platform_id);
+        if (!model->platforms.contains(savedGame.platform.platform_id)
+            || oldPlatform.name != savedGame.platform.name) {
+            savedGame.platform.platform_id = model->platforms.count();
+        }
+        cachePlatform(savedGame.platform);
+
         saveFile(m_path);
         openHome();
     });
@@ -196,14 +203,27 @@ void MainWindow::openHome() {
 
 void MainWindow::openDetails(QModelIndex index) {
     QString _id = index.data(Qt::UserRole).toString();
-    // TODO: get full data in details screen
     if (_id.isEmpty()) {
         details->resetForm();
     } else {
-        details->setGame(model->getGame(_id));
+        if (offline) {
+            details->setGame(model->getGame(_id));
+        } else {
+            loadGameDetails(_id);
+        }
     }
     modelMapper->setCurrentIndex(index.row());
     central->setCurrentWidget(details);
+}
+
+void MainWindow::cachePlatform(Platform platform)
+{
+    model->platforms.insert(platform.platform_id, platform);
+    auto platformItems = details->platformsModel->findItems(platform.name, Qt::MatchExactly, 1);
+    for (const auto &item : platformItems) {
+        details->platformsModel->removeRow(item->row());
+    }
+    details->loadPlatform(platform);
 }
 
 void MainWindow::loadSettings()

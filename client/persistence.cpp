@@ -22,7 +22,11 @@ bool MainWindow::saveFile(const QString &path)
 
     auto libraryArray = QJsonArray();
     for (const Game &value : std::as_const(model->games)) // only values (not hash keys)
-        libraryArray.append(value.toJSON());
+    {
+        auto gameObject = value.toJSON();
+        gameObject["platform"] = model->getPlatform(value.platform.platform_id).toJSON();
+        libraryArray.append(gameObject);
+    }
     QJsonDocument document = QJsonDocument(libraryArray);
     QTextStream out(&file);
     out.setEncoding(QStringConverter::Utf8);
@@ -158,6 +162,32 @@ void MainWindow::finishReading()
     }
 }
 
+void MainWindow::finishReadingDetails()
+{
+    if (netReply->error() != QNetworkReply::NoError) {
+        qDebug() << "Network error: " << netReply->errorString();
+
+        QMessageBox msgBox(this);
+        msgBox.setIcon(QMessageBox::Warning);
+        msgBox.setWindowTitle("Network error");
+        msgBox.setText(QString("Request[Error] : %1").arg(netReply->errorString()));
+        msgBox.setInformativeText("Is the server configured and running?");
+        QPushButton *offlineButton = msgBox.addButton(tr("Switch to offline mode"), QMessageBox::AcceptRole);
+        msgBox.setDefaultButton(offlineButton);
+        msgBox.exec();
+        if (msgBox.clickedButton() == offlineButton) {
+            offline = true;
+        }
+    } else {
+        QJsonParseError parseErr;
+        QJsonObject gameData = QJsonDocument::fromJson(dataBuffer, &parseErr).object();
+        auto game = model->getGame(gameData["_id"].toString());
+        game.reloadFromJSON(gameData);
+        cachePlatform(game.platform);
+        details->setGame(game);
+    }
+}
+
 void MainWindow::loadJSONGames(QByteArray &json)
 {
     model->removeRows(0, model->rowCount());
@@ -170,5 +200,15 @@ void MainWindow::loadJSONGames(QByteArray &json)
         QJsonObject gameData = gameDataRef.toObject();  // convert JsonValueRef
         Game *game = new Game(gameData);
         model->appendGameRow(game);
+        cachePlatform(game->platform);
     }
+}
+
+void MainWindow::loadGameDetails(QString _id)
+{
+    dataBuffer.clear();
+    QNetworkRequest req{QUrl(QString("http://localhost:3000/games/full/%1").arg(_id))};
+    netReply = netManager->get(req);
+    connect(netReply, &QNetworkReply::readyRead, this, &MainWindow::readData);
+    connect(netReply, &QNetworkReply::finished, this, &MainWindow::finishReadingDetails);
 }
