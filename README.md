@@ -125,9 +125,12 @@ db.game.aggregate([
 
 ## How to run
 <!-- TODO: Steps to import data, set .env, install dependencies, start the backend and open the client -->
-1. Import `database/*.json` into MongoDB Atlas
+1. In MongoDB Atlas:
+    * Import `database/*.json`
+    * Copy the **connection string** from the project cluster for Driver **Node.js** (Version: latest)
+    * Check that the _SECURITY > Network Access > IP Access List_ includes your current IP address or add it
 2. Move to backend directory: `cd backend`
-3. Copy `.env.example` to `.env` and set `MONGODB_URI`
+3. Copy `.env.example` to `.env` and set `MONGODB_URI` to the copied **connection string**. Replace `<db_password>` with the password for your database user
 4. Run `npm install`
 5. Run `node server.js`
 6. Open client...
