@@ -6,7 +6,8 @@ GameLibraryModel::GameLibraryModel(QObject *parent) : QStandardItemModel(0, 4, p
 
 void GameLibraryModel::appendGameRow(Game *game) {
     auto game_id = game->_id;
-    games.insert(game_id, game);
+    games.insert(game_id, *game);
+    platforms.insert(game->platform.platform_id, game->platform);
 
     auto *gameTitle = new QStandardItem(game->title);
     gameTitle->setData(game_id, Qt::UserRole);
@@ -17,14 +18,7 @@ void GameLibraryModel::appendGameRow(Game *game) {
     platformName->setTextAlignment(Qt::AlignCenter);
     platformName->setEditable(false);
 
-    QString genresList;
-    for (const QString &genre : game->genres) {
-        if (!genresList.isEmpty()) {
-            genresList.append(", ");
-        }
-        genresList.append(genre);
-    }
-    auto *genres = new QStandardItem(genresList);
+    auto *genres = new QStandardItem(QString(game->genres.join(", ")));
     genres->setData(game_id, Qt::UserRole);
     genres->setEditable(false);
 
@@ -35,6 +29,10 @@ void GameLibraryModel::appendGameRow(Game *game) {
     appendRow({gameTitle, platformName, genres, notes});
 }
 
-Game* GameLibraryModel::getGame(QString _id) {
+Game GameLibraryModel::getGame(QString _id) {
     return games.value(_id);
+}
+
+Platform GameLibraryModel::getPlatform(int platform_id) {
+    return platforms.value(platform_id);
 }

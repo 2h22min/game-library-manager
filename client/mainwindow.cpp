@@ -16,6 +16,7 @@
 #include <QMenu>
 #include <QSettings>
 #include <QAbstractItemModel>
+#include <QApplication>
 
 //[helpers]
 static void configureTable(QTableView *table)
@@ -36,14 +37,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
         // TODO: also save to cloud database if not offline
         if (details->game->_id.isEmpty())
             details->game->_id = QString("%1").arg(model->games.count());
-        model->games.insert(details->game->_id, details->game);
+        model->games.insert(details->game->_id, *details->game);
+        model->platforms.insert(details->game->platform.platform_id,
+                                details->game->platform);
         saveFile(m_path);
         openHome();
     });
-    QObject::connect(details, &GameDetails::backClicked, this, [this]() {
-        details->game->deleteLater();
-        openHome();
-    });
+    QObject::connect(details, &GameDetails::backClicked, this, &MainWindow::openHome);
 
     central = new QStackedWidget;
     central->addWidget(home);
@@ -102,6 +102,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     fileMenu->addSeparator();
     fileMenu->addAction(quitAction);
 
+    auto *aboutAction = new QAction("&About this project", this);
+    aboutAction->setMenuRole(QAction::AboutRole);
+    connect(aboutAction, &QAction::triggered, this, &MainWindow::showAbout);
+
+    auto *aboutQtAction = new QAction("About &Qt", this);
+    aboutQtAction->setMenuRole(QAction::AboutQtRole);
+    connect(aboutQtAction, &QAction::triggered, qApp, &QApplication::aboutQt);
+
+    QMenu *helpMenu = menuBar()->addMenu("&Help");
+    helpMenu->addAction(aboutAction);
+    helpMenu->addAction(aboutQtAction);
+
     loadSettings();
     openHome();
 }
@@ -153,7 +165,7 @@ QWidget* MainWindow::setTableView()
         for (const QModelIndex &proxyIndex : table->selectionModel()->selectedRows()) {
             rows << proxy->mapToSource(proxyIndex).row();
             QString game_id = proxyIndex.data(Qt::UserRole).toString();
-            model->games.take(game_id)->deleteLater();
+            model->games.remove(game_id);
         }
         std::sort(rows.begin(), rows.end(), std::greater<int>());
         for (int row : rows)
@@ -214,6 +226,15 @@ void MainWindow::closeEvent(QCloseEvent *event)
 {
     saveSettings();
     event->accept();
+}
+
+void MainWindow::showAbout()
+{
+    QMessageBox::about(this, "About this project",
+        QString("<h3>Videogame Library Manager %1</h3>"
+                "<p>Multiplatform course project made with Qt %2.</p>"
+                "<p>&copy; 2026 <a href=\"https://github.com/2h22min/game-library-manager\">2h22min</a></p>"
+        ).arg(QCoreApplication::applicationVersion(), qVersion()));
 }
 
 MainWindow::~MainWindow() = default;

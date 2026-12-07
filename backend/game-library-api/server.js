@@ -42,7 +42,7 @@ app.get("/games/basic", async (req, res) => {
             { $lookup: { from: "platform", localField: "platform_id",
                 foreignField: "platform_id", as: "platform" } },
             { $unwind: { path: "$platform", preserveNullAndEmptyArrays: true}},
-            { $project: { platform_id: 1, platform: "$platform.name",
+            { $project: { platform_id: 1, "platform.name": "$platform.name",
                 title: 1, genres: 1, notes: 1 } }
         ]).toArray();
         res.status(200).json(games);

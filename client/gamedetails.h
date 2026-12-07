@@ -13,7 +13,7 @@ class GameDetails : public QWidget
     Q_OBJECT
 public:
     explicit GameDetails(QWidget *parent = nullptr);
-    void setGame(Game *game);
+    void setGame(Game game);
     void resetForm();
 
     Game *game;

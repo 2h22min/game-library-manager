@@ -118,13 +118,13 @@ GameDetails::GameDetails(QWidget *parent)
     layout->addLayout(buttonRow);
 }
 
-void GameDetails::setGame(Game *game)  {
-    this->game = game;
-    if (!game->platform.name.isEmpty())
+void GameDetails::setGame(Game game)  {
+    this->game = &game;
+    if (!game.platform.name.isEmpty())
         platformBox->setEnabled(false);
-    currentGenres = game->genres;
+    currentGenres = game.genres;
     genresModel->setStringList(currentGenres);
-    description->setText(game->description);
+    description->setText(game.description);
 }
 
 void GameDetails::resetForm() {

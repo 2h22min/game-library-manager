@@ -21,8 +21,8 @@ bool MainWindow::saveFile(const QString &path)
     }
 
     auto libraryArray = QJsonArray();
-    for (Game* value : std::as_const(model->games)) // only values (not hash keys)
-        libraryArray.append(value->toJSON());
+    for (const Game &value : std::as_const(model->games)) // only values (not hash keys)
+        libraryArray.append(value.toJSON());
     QJsonDocument document = QJsonDocument(libraryArray);
     QTextStream out(&file);
     out.setEncoding(QStringConverter::Utf8);

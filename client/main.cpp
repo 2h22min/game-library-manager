@@ -12,6 +12,7 @@ int main(int argc, char *argv[])
     // These two names decide WHERE QStandardPaths and QSettings keep your files
     QCoreApplication::setOrganizationName("MultiplatformCourse");
     QCoreApplication::setApplicationName("GameLibraryManager");
+    QCoreApplication::setApplicationVersion(APP_VERSION); // <- CMakeLists.txt
 
     QTranslator translator;
     const QStringList uiLanguages = QLocale::system().uiLanguages();

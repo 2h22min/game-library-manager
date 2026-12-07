@@ -3,16 +3,12 @@
 
 #include "platform.h"
 
-#include <QObject>
-#include <QJsonObject>
-
-class Game : public QObject
+class Game
 {
-    Q_OBJECT
 public:
-    explicit Game(QObject *parent = nullptr);
-    Game(QJsonObject data, QObject *parent = nullptr);
-    QJsonObject toJSON();
+    Game();
+    Game(QJsonObject data);
+    QJsonObject toJSON() const;
 
     QString _id;
     QString title;

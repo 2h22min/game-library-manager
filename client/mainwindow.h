@@ -20,12 +20,11 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
-    void openHome();
-
 protected:
     void closeEvent(QCloseEvent *event) override;
 
 private slots:
+    void openHome();
     void openDetails(QModelIndex index);
     void readData();
     void finishReading();
@@ -46,6 +45,7 @@ private:
     bool save();
     void loadSettings();
     void saveSettings();
+    void showAbout();
 
     QStackedWidget *central;
     QWidget *home;
