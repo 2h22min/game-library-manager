@@ -26,9 +26,8 @@ GameDetails::GameDetails(QWidget *parent)
     platformBox = new QComboBox(this);
     platformBox->setEditable(true);
     platformBox->setCompleter(platformCompleter);
-    QObject::connect(platformBox, &QComboBox::currentIndexChanged, this, [this]() {
-        setMapperIndexFromName(platformBox->currentText());
-    });
+    QObject::connect(platformBox, &QComboBox::editTextChanged,
+                     this, &GameDetails::setMapperIndexFromName);
     platformID = new QSpinBox(this);
     platformID->setEnabled(false);
     platformNotes = new QLineEdit(this);
@@ -37,7 +36,6 @@ GameDetails::GameDetails(QWidget *parent)
     platformsMapper = new QDataWidgetMapper;
     platformsMapper->setModel(platformsModel);
     platformsMapper->addMapping(platformID, 0);
-    platformsMapper->addMapping(platformBox, 1);
     platformsMapper->addMapping(platformNotes, 2);
     platformsMapper->addMapping(platformURL, 3);
 
@@ -140,8 +138,11 @@ GameDetails::GameDetails(QWidget *parent)
 
 void GameDetails::setMapperIndexFromName(QString name)
 {
-    auto platformItems = platformsModel->findItems(name, Qt::MatchExactly, 1);
-    if (!platformItems.isEmpty())
+    auto platformItems = platformsModel->findItems(
+        name, Qt::MatchFixedString, 1);  // case-insensitive
+    if (platformItems.isEmpty())    // no matches
+        platformsMapper->setCurrentIndex(0);    // new platform row
+    else
         platformsMapper->setCurrentIndex(platformItems.first()->row());
 }
 

@@ -35,11 +35,12 @@ public:
     QLineEdit *genreInput;
     QTextEdit *description;
     QTextEdit *notes;
-    void setMapperIndexFromName(QString name);
 
 signals:
     void savedDetails();
     void backClicked();
+private slots:
+    void setMapperIndexFromName(QString name);
 };
 
 #endif // GAMEDETAILS_H

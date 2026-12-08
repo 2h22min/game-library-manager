@@ -38,7 +38,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
         auto savedGame = details->game;
         if (savedGame._id.isEmpty())
             savedGame._id = QString("%1").arg(model->games.count());
-        model->games.insert(savedGame._id, savedGame);
 
         auto oldPlatform = model->getPlatform(savedGame.platform.platform_id);
         if (!model->platforms.contains(savedGame.platform.platform_id)
@@ -46,6 +45,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
             savedGame.platform.platform_id = model->platforms.count();
         }
         cachePlatform(savedGame.platform);
+        model->games.insert(savedGame._id, savedGame);
 
         saveFile(m_path);
         openHome();
