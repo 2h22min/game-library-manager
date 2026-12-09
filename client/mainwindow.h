@@ -47,6 +47,8 @@ private:
     void saveGameCloud();
     void loadJSONGames(QByteArray &json);
     void loadGameDetails(QString _id);
+    void saveGame();
+    void deleteGame(QString _id);
     void showNetworkErrorBox();
     bool maybeSave();
     void setCurrentFile(const QString &path);

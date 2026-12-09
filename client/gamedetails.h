@@ -39,6 +39,7 @@ public:
 signals:
     void savedDetails();
     void backClicked();
+    void removeClicked();
 private slots:
     void setMapperIndexFromName(QString name);
 };

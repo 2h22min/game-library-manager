@@ -104,6 +104,11 @@ GameDetails::GameDetails(QWidget *parent)
     QObject::connect(gameTitle, &QLineEdit::textChanged, this,
         [submit](QString title) { submit->setDisabled(title.isEmpty()); });
 
+    removeButton = new QPushButton("Remove from library", this);
+    QObject::connect(removeButton, &QPushButton::clicked, this, [this]() {
+        emit removeClicked();
+    });
+
     auto *form = new QGridLayout();
     form->addWidget(new QLabel("Game title:", this),    0, 0);
     form->addWidget(gameTitle,                          1, 0, 1, -1); // columnSpan = -1: extend to right edge
@@ -123,10 +128,13 @@ GameDetails::GameDetails(QWidget *parent)
     form->addWidget(platformNotes,                      8, 2);
     form->addWidget(new QLabel("URL:", this),           9, 1, Qt::AlignRight);
     form->addWidget(platformURL,                        9, 2);
+    form->setColumnStretch(0, 3);
+    form->setColumnStretch(2, 2);
 
     // Button pushed to the right
     auto *buttonRow = new QHBoxLayout();
     buttonRow->addStretch();
+    buttonRow->addWidget(removeButton);
     buttonRow->addWidget(back);
     buttonRow->addWidget(submit);
 
@@ -158,6 +166,7 @@ void GameDetails::setGame(Game game)  {
     currentGenres = game.genres;
     genresModel->setStringList(currentGenres);
     description->setText(game.description);
+    removeButton->show();
 }
 
 void GameDetails::resetForm() {
@@ -170,6 +179,7 @@ void GameDetails::resetForm() {
     genresModel->setStringList(currentGenres);
     description->clear();
     notes->clear();
+    removeButton->hide();
 }
 
 void GameDetails::loadPlatform(Platform platform) {

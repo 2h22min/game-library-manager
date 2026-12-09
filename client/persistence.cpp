@@ -249,6 +249,32 @@ void MainWindow::loadGameDetails(QString _id)
     connect(netReply, &QNetworkReply::finished, this, &MainWindow::finishReadingDetails);
 }
 
+void MainWindow::saveGame()
+{
+    if (offline) {
+        model->games.insert(savingGame._id, savingGame);
+        saveFile(m_path);
+        openHome(); // reload all games after save
+    } else saveGameCloud(); // synchronize cloud database
+}
+
+void MainWindow::deleteGame(QString _id)
+{
+    if (offline) {
+        model->games.remove(_id);
+        saveFile(m_path);
+        openHome();
+    } else {
+        dataBuffer.clear();
+        QNetworkRequest req_game{
+            QUrl(QString("http://localhost:3000/games/%1").arg(_id))};
+        req_game.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+        netReply = netManager->deleteResource(req_game);
+        connect(netReply, &QNetworkReply::readyRead, this, &MainWindow::readData);
+        connect(netReply, &QNetworkReply::finished, this, &MainWindow::finishReadingGameAdd);
+    }
+}
+
 void MainWindow::search(QString query) {
     dataBuffer.clear();
     QNetworkRequest req{QUrl(QString(

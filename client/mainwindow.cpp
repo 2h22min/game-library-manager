@@ -45,11 +45,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
 
         if (savingGame._id.isEmpty())
             savingGame._id = QString("%1").arg(model->games.count());
-        if (offline) {
-            model->games.insert(savingGame._id, savingGame);
-            saveFile(m_path);
-            openHome(); // reload all games after save
-        } else saveGameCloud();    // synchronize cloud database
+        saveGame();
+    });
+    connect(details, &GameDetails::removeClicked, this, [this]() {
+        deleteGame(details->game._id);
     });
     connect(details, &GameDetails::backClicked, this, &MainWindow::openHome);
 
@@ -157,13 +156,10 @@ QWidget* MainWindow::setTableView()
     auto requestSearch = [this, searchBar]() {
         if (!searchBar->text().isEmpty()) {
             search(searchBar->text());
-            backButton->setEnabled(true);
+            backButton->show();
         }};
     connect(searchBar, &QLineEdit::returnPressed, home, requestSearch);
     connect(searchButton, &QPushButton::clicked, home, requestSearch);
-
-    backButton = new QPushButton("Back", home);   // enabled on search results
-    connect(backButton, &QPushButton::clicked, this, &MainWindow::openHome);
 
     auto *info = new QLabel(home);
     auto updateInfo = [proxy, this, info]() {
@@ -194,6 +190,9 @@ QWidget* MainWindow::setTableView()
         saveFile(m_path);
     });
 
+    backButton = new QPushButton("Back to home", home); // under search results
+    connect(backButton, &QPushButton::clicked, this, &MainWindow::openHome);
+
     auto *layout = new QVBoxLayout(home);
     auto *topRow = new QHBoxLayout();
     topRow->addWidget(addButton);
@@ -205,6 +204,7 @@ QWidget* MainWindow::setTableView()
     layout->addWidget(table, 1);
     layout->addWidget(info);
     layout->addWidget(removeButton);
+    layout->addWidget(backButton);
     return home;
 }
 
@@ -217,7 +217,7 @@ void MainWindow::setOfflineMode(bool checked) {
 
 void MainWindow::openHome() {
     central->setCurrentWidget(home);
-    backButton->setEnabled(false);
+    backButton->hide();
     if (offline) {
         openFile(m_path);
     } else {
