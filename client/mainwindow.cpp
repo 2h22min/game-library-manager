@@ -33,7 +33,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     home = new QWidget(this);
     model = new GameLibraryModel(home);
     details = new GameDetails(this);
-    QObject::connect(details, &GameDetails::savedDetails, this, [this]() {
+    connect(details, &GameDetails::savedDetails, this, [this]() {
         savingGame = details->game;
 
         auto oldPlatform = model->getPlatform(savingGame.platform.platform_id);
@@ -51,7 +51,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
             openHome(); // reload all games after save
         } else saveGameCloud();    // synchronize cloud database
     });
-    QObject::connect(details, &GameDetails::backClicked, this, &MainWindow::openHome);
+    connect(details, &GameDetails::backClicked, this, &MainWindow::openHome);
 
     central = new QStackedWidget;
     central->addWidget(home);
@@ -146,7 +146,7 @@ QWidget* MainWindow::setTableView()
     auto *filter = new QLineEdit(home);
     filter->setPlaceholderText("Filter games by title...");
     filter->setClearButtonEnabled(true);
-    QObject::connect(filter, &QLineEdit::textChanged, proxy,
+    connect(filter, &QLineEdit::textChanged, proxy,
                      &QSortFilterProxyModel::setFilterFixedString);
 
     auto *searchBar = new QLineEdit(home);
@@ -154,26 +154,33 @@ QWidget* MainWindow::setTableView()
     searchBar->setClearButtonEnabled(true);
 
     auto *searchButton = new QPushButton("Search", home);
-    QObject::connect(searchButton, &QPushButton::clicked, home, [this, searchBar]() {
-        // TODO
-    });
+    auto requestSearch = [this, searchBar]() {
+        if (!searchBar->text().isEmpty()) {
+            search(searchBar->text());
+            backButton->setEnabled(true);
+        }};
+    connect(searchBar, &QLineEdit::returnPressed, home, requestSearch);
+    connect(searchButton, &QPushButton::clicked, home, requestSearch);
+
+    backButton = new QPushButton("Back", home);   // enabled on search results
+    connect(backButton, &QPushButton::clicked, this, &MainWindow::openHome);
 
     auto *info = new QLabel(home);
     auto updateInfo = [proxy, this, info]() {
         info->setText(QString("%1 of %2 games shown").arg(proxy->rowCount()).arg(model->rowCount()));
     };
     updateInfo();
-    QObject::connect(proxy, &QSortFilterProxyModel::rowsInserted, home, updateInfo);
-    QObject::connect(proxy, &QSortFilterProxyModel::rowsRemoved, home, updateInfo);
+    connect(proxy, &QSortFilterProxyModel::rowsInserted, this, updateInfo);
+    connect(proxy, &QSortFilterProxyModel::rowsRemoved, this, updateInfo);
 
     auto *addButton = new QPushButton("Add game", home);
-    QObject::connect(addButton, &QPushButton::clicked, home, [proxy, this, filter]() {
+    connect(addButton, &QPushButton::clicked, this, [proxy, this, filter]() {
         model->insertRow(0, new QStandardItem(filter->text()));
         openDetails(proxy->mapFromSource(model->index(0, 0)));
     });
 
     auto *removeButton = new QPushButton("Remove selected rows", home);
-    QObject::connect(removeButton, &QPushButton::clicked, home, [table, proxy, this]() {
+    connect(removeButton, &QPushButton::clicked, this, [table, proxy, this]() {
         QList<int> rows;
         for (const QModelIndex &proxyIndex : table->selectionModel()->selectedRows()) {
             rows << proxy->mapToSource(proxyIndex).row();
@@ -193,6 +200,7 @@ QWidget* MainWindow::setTableView()
     topRow->addWidget(filter, 1);
     topRow->addWidget(searchBar, 1);
     topRow->addWidget(searchButton);
+    topRow->addWidget(backButton);
     layout->addLayout(topRow);
     layout->addWidget(table, 1);
     layout->addWidget(info);
@@ -209,6 +217,7 @@ void MainWindow::setOfflineMode(bool checked) {
 
 void MainWindow::openHome() {
     central->setCurrentWidget(home);
+    backButton->setEnabled(false);
     if (offline) {
         openFile(m_path);
     } else {

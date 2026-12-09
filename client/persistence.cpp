@@ -248,3 +248,16 @@ void MainWindow::loadGameDetails(QString _id)
     connect(netReply, &QNetworkReply::readyRead, this, &MainWindow::readData);
     connect(netReply, &QNetworkReply::finished, this, &MainWindow::finishReadingDetails);
 }
+
+void MainWindow::search(QString query) {
+    dataBuffer.clear();
+    QNetworkRequest req{QUrl(QString(
+        "http://localhost:3000/games/search?query=%1").arg(query))};
+    netReply = netManager->get(req);
+    connect(netReply, &QNetworkReply::readyRead, this, &MainWindow::readData);
+    connect(netReply, &QNetworkReply::finished, this, [this](){
+        finishReading();
+        statusBar()->showMessage(
+            QString("%1 results found").arg(model->rowCount()), 5000);
+    });
+}

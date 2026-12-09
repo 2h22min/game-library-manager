@@ -12,6 +12,7 @@
 #include <QStackedWidget>
 #include <QDataWidgetMapper>
 #include <QCloseEvent>
+#include <QPushButton>
 
 class MainWindow : public QMainWindow
 {
@@ -39,6 +40,7 @@ private slots:
     void load();
     bool saveCloud();
     void setOfflineMode(bool checked);
+    void search(QString query);
 private:
     QWidget *setTableView();
     void loadCloud();
@@ -70,6 +72,7 @@ private:
     QAction *loadCloudAction;
     QAction *saveCloudAction;
     QString m_path;
+    QPushButton *backButton;
 };
 
 
