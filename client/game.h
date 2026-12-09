@@ -10,6 +10,7 @@ public:
     Game(QJsonObject data);
     void reloadFromJSON(QJsonObject data);
     QJsonObject toJSON() const;
+    QByteArray toReqData();
 
     QString _id;
     QString title;

@@ -39,3 +39,14 @@ QJsonObject Game::toJSON() const {
     obj.insert("notes", notes);
     return obj;
 }
+
+QByteArray Game::toReqData() {    // valid data for put/post request to send API
+    auto obj = toJSON();
+    obj.remove("release_year");    // ineditable by user
+    if (obj["description"].toString().isEmpty())
+        obj.remove("description");
+    if (obj["notes"].toString().isEmpty())
+        obj.remove("notes");
+    QJsonDocument doc(obj);
+    return doc.toJson();
+}

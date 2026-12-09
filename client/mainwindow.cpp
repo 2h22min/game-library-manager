@@ -34,21 +34,22 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     model = new GameLibraryModel(home);
     details = new GameDetails(this);
     QObject::connect(details, &GameDetails::savedDetails, this, [this]() {
-        // TODO: also save to cloud database if not offline
-        auto savedGame = details->game;
-        if (savedGame._id.isEmpty())
-            savedGame._id = QString("%1").arg(model->games.count());
+        savingGame = details->game;
 
-        auto oldPlatform = model->getPlatform(savedGame.platform.platform_id);
-        if (!model->platforms.contains(savedGame.platform.platform_id)
-            || oldPlatform.name != savedGame.platform.name) {
-            savedGame.platform.platform_id = model->platforms.count();
+        auto oldPlatform = model->getPlatform(savingGame.platform.platform_id);
+        if (!model->platforms.contains(savingGame.platform.platform_id)
+            || oldPlatform.name != savingGame.platform.name) {
+            savingGame.platform.platform_id = model->platforms.count();
         }
-        cachePlatform(savedGame.platform);
-        model->games.insert(savedGame._id, savedGame);
+        cachePlatform(savingGame.platform);
 
-        saveFile(m_path);
-        openHome();
+        if (savingGame._id.isEmpty())
+            savingGame._id = QString("%1").arg(model->games.count());
+        if (offline) {
+            model->games.insert(savingGame._id, savingGame);
+            saveFile(m_path);
+            openHome(); // reload all games after save
+        } else saveGameCloud();    // synchronize cloud database
     });
     QObject::connect(details, &GameDetails::backClicked, this, &MainWindow::openHome);
 
@@ -87,11 +88,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     offlineAction = new QAction("Offline mode", this);
     offlineAction->setCheckable(true);
     offlineAction->setChecked(offline);
-    connect(offlineAction, &QAction::toggled, this, [this](bool checked) {
-        offline = checked;
-        loadCloudAction->setEnabled(!checked);
-        saveCloudAction->setEnabled(!checked);
-    });
+    connect(offlineAction, &QAction::toggled, this, &MainWindow::setOfflineMode);
 
     auto *quitAction = new QAction("&Quit", this);
     quitAction->setShortcut(QKeySequence("Ctrl+Q"));
@@ -147,10 +144,19 @@ QWidget* MainWindow::setTableView()
     connect(table, &QAbstractItemView::activated, this, &MainWindow::openDetails);
 
     auto *filter = new QLineEdit(home);
-    filter->setPlaceholderText("Filter games...");
+    filter->setPlaceholderText("Filter games by title...");
     filter->setClearButtonEnabled(true);
     QObject::connect(filter, &QLineEdit::textChanged, proxy,
                      &QSortFilterProxyModel::setFilterFixedString);
+
+    auto *searchBar = new QLineEdit(home);
+    searchBar->setPlaceholderText("Search by title, genres, notes or description");
+    searchBar->setClearButtonEnabled(true);
+
+    auto *searchButton = new QPushButton("Search", home);
+    QObject::connect(searchButton, &QPushButton::clicked, home, [this, searchBar]() {
+        // TODO
+    });
 
     auto *info = new QLabel(home);
     auto updateInfo = [proxy, this, info]() {
@@ -161,8 +167,8 @@ QWidget* MainWindow::setTableView()
     QObject::connect(proxy, &QSortFilterProxyModel::rowsRemoved, home, updateInfo);
 
     auto *addButton = new QPushButton("Add game", home);
-    QObject::connect(addButton, &QPushButton::clicked, home, [proxy, this]() {
-        model->insertRow(0);
+    QObject::connect(addButton, &QPushButton::clicked, home, [proxy, this, filter]() {
+        model->insertRow(0, new QStandardItem(filter->text()));
         openDetails(proxy->mapFromSource(model->index(0, 0)));
     });
 
@@ -185,11 +191,20 @@ QWidget* MainWindow::setTableView()
     auto *topRow = new QHBoxLayout();
     topRow->addWidget(addButton);
     topRow->addWidget(filter, 1);
+    topRow->addWidget(searchBar, 1);
+    topRow->addWidget(searchButton);
     layout->addLayout(topRow);
     layout->addWidget(table, 1);
     layout->addWidget(info);
     layout->addWidget(removeButton);
     return home;
+}
+
+void MainWindow::setOfflineMode(bool checked) {
+    offline = checked;
+    offlineAction->setChecked(offline);
+    loadCloudAction->setDisabled(offline);
+    saveCloudAction->setDisabled(offline);
 }
 
 void MainWindow::openHome() {

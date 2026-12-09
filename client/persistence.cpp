@@ -136,27 +136,41 @@ void MainWindow::loadCloud() {
 
 bool MainWindow::saveCloud() { return true; }   // TODO
 
+void MainWindow::saveGameCloud() {
+    dataBuffer.clear();
+    QNetworkRequest req_game{
+        QUrl(QString("http://localhost:3000/games/%1").arg(savingGame._id))};
+    req_game.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    netReply = netManager->put(req_game, savingGame.toReqData());
+    connect(netReply, &QNetworkReply::readyRead, this, &MainWindow::readData);
+    connect(netReply, &QNetworkReply::finished, this, &MainWindow::finishReadingGameEdit);
+}
+
 void MainWindow::readData()
 {
     dataBuffer.append(netReply->readAll());
 }
 
+void MainWindow::showNetworkErrorBox()
+{
+    qDebug() << "Network error: " << netReply->errorString();
+    QMessageBox msgBox(this);
+    msgBox.setIcon(QMessageBox::Warning);
+    msgBox.setWindowTitle("Network error");
+    msgBox.setText(QString("Request[Error] : %1").arg(netReply->errorString()));
+    msgBox.setInformativeText("Is the server configured and running?");
+    QPushButton *offlineButton = msgBox.addButton(tr("Switch to offline mode"), QMessageBox::AcceptRole);
+    msgBox.setDefaultButton(offlineButton);
+    msgBox.exec();
+    if (msgBox.clickedButton() == offlineButton) {
+        setOfflineMode(true);
+    }
+}
+
 void MainWindow::finishReading()
 {
     if (netReply->error() != QNetworkReply::NoError) {
-        qDebug() << "Network error: " << netReply->errorString();
-
-        QMessageBox msgBox(this);
-        msgBox.setIcon(QMessageBox::Warning);
-        msgBox.setWindowTitle("Network error");
-        msgBox.setText(QString("Request[Error] : %1").arg(netReply->errorString()));
-        msgBox.setInformativeText("Is the server configured and running?");
-        QPushButton *offlineButton = msgBox.addButton(tr("Switch to offline mode"), QMessageBox::AcceptRole);
-        msgBox.setDefaultButton(offlineButton);
-        msgBox.exec();
-        if (msgBox.clickedButton() == offlineButton) {
-            offline = true;
-        }
+        showNetworkErrorBox();
     } else {
         loadJSONGames(dataBuffer);
     }
@@ -165,19 +179,7 @@ void MainWindow::finishReading()
 void MainWindow::finishReadingDetails()
 {
     if (netReply->error() != QNetworkReply::NoError) {
-        qDebug() << "Network error: " << netReply->errorString();
-
-        QMessageBox msgBox(this);
-        msgBox.setIcon(QMessageBox::Warning);
-        msgBox.setWindowTitle("Network error");
-        msgBox.setText(QString("Request[Error] : %1").arg(netReply->errorString()));
-        msgBox.setInformativeText("Is the server configured and running?");
-        QPushButton *offlineButton = msgBox.addButton(tr("Switch to offline mode"), QMessageBox::AcceptRole);
-        msgBox.setDefaultButton(offlineButton);
-        msgBox.exec();
-        if (msgBox.clickedButton() == offlineButton) {
-            offline = true;
-        }
+        showNetworkErrorBox();
     } else {
         QJsonParseError parseErr;
         QJsonObject gameData = QJsonDocument::fromJson(dataBuffer, &parseErr).object();
@@ -186,6 +188,40 @@ void MainWindow::finishReadingDetails()
         cachePlatform(game.platform);
         details->setGame(game);
     }
+}
+
+void MainWindow::finishReadingGameEdit()
+{
+    if (netReply->error() != QNetworkReply::NoError) {
+        bool isMissingFromDB = false;
+        if (netReply->attribute(QNetworkRequest::
+                                HttpStatusCodeAttribute).toInt() == 404) {
+            isMissingFromDB = true;
+        } else {
+            QJsonObject responseData = QJsonDocument::fromJson(dataBuffer).object();
+            if (responseData["error"] == "Invalid _id") {
+                isMissingFromDB = true;
+            }
+        }
+        if (isMissingFromDB) {
+            dataBuffer.clear();
+            QNetworkRequest req_game{QUrl(QString("http://localhost:3000/games"))};
+            req_game.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+            netReply = netManager->post(req_game, savingGame.toReqData());    // add game instead
+            connect(netReply, &QNetworkReply::readyRead, this, &MainWindow::readData);
+            connect(netReply, &QNetworkReply::finished, this, &MainWindow::finishReadingGameAdd);
+            return;
+        }
+    }
+    openHome(); // reload table from updated database
+}
+
+void MainWindow::finishReadingGameAdd()
+{
+    if (netReply->error() != QNetworkReply::NoError) {
+        showNetworkErrorBox();
+    }
+    openHome(); // reload table from updated database
 }
 
 void MainWindow::loadJSONGames(QByteArray &json)

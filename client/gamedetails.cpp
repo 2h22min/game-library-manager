@@ -88,6 +88,7 @@ GameDetails::GameDetails(QWidget *parent)
     });
 
     auto *submit = new QPushButton("Save", this);
+    submit->setEnabled(false);
     QObject::connect(submit, &QPushButton::clicked, this, [this]() {
         game.title = gameTitle->text();
         game.platform.name = platformBox->currentText();
@@ -100,6 +101,8 @@ GameDetails::GameDetails(QWidget *parent)
         game.platform.URL = platformURL->text();
         emit savedDetails();
     });
+    QObject::connect(gameTitle, &QLineEdit::textChanged, this,
+        [submit](QString title) { submit->setDisabled(title.isEmpty()); });
 
     auto *form = new QGridLayout();
     form->addWidget(new QLabel("Game title:", this),    0, 0);

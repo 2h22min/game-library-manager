@@ -31,16 +31,21 @@ private slots:
     void readData();
     void finishReading();
     void finishReadingDetails();
+    void finishReadingGameEdit();
+    void finishReadingGameAdd();
     void newFile();
     void open();
     bool saveAs();
     void load();
     bool saveCloud();
+    void setOfflineMode(bool checked);
 private:
     QWidget *setTableView();
     void loadCloud();
+    void saveGameCloud();
     void loadJSONGames(QByteArray &json);
     void loadGameDetails(QString _id);
+    void showNetworkErrorBox();
     bool maybeSave();
     void setCurrentFile(const QString &path);
     QString getDefaultFile();
@@ -56,6 +61,7 @@ private:
     GameDetails *details;
     GameLibraryModel *model;
     QDataWidgetMapper *modelMapper;
+    Game savingGame;
     QNetworkAccessManager *netManager;  // to send and receive network messages
     QNetworkReply *netReply;    // response from API to sent QNetworkRequest
     QByteArray dataBuffer;  // to contain the data received from the API
