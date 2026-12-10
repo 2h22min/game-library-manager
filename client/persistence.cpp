@@ -146,6 +146,16 @@ void MainWindow::saveGameCloud() {
     connect(netReply, &QNetworkReply::finished, this, &MainWindow::finishReadingGameEdit);
 }
 
+void MainWindow::savePlatform() {
+    dataBuffer.clear();
+    QNetworkRequest req{QUrl(QString("http://localhost:3000/platforms/%1"
+                                     ).arg(savingGame.platform.platform_id))};
+    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    netReply = netManager->put(req, savingGame.platform.toReqData());
+    connect(netReply, &QNetworkReply::readyRead, this, &MainWindow::readData);
+    connect(netReply, &QNetworkReply::finished, this, &MainWindow::finishReadingPlatformEdit);
+}
+
 void MainWindow::readData()
 {
     dataBuffer.append(netReply->readAll());
@@ -192,28 +202,30 @@ void MainWindow::finishReadingDetails()
 
 void MainWindow::finishReadingGameEdit()
 {
-    if (netReply->error() != QNetworkReply::NoError) {
-        bool isMissingFromDB = false;
-        if (netReply->attribute(QNetworkRequest::
-                                HttpStatusCodeAttribute).toInt() == 404) {
+    bool isMissingFromDB = false;
+    if (netReply->attribute(QNetworkRequest::
+                            HttpStatusCodeAttribute).toInt() == 404) {
+        isMissingFromDB = true;
+    } else {
+        QJsonObject responseData = QJsonDocument::fromJson(dataBuffer).object();
+        if (responseData.value("error") == "Invalid _id") {
             isMissingFromDB = true;
-        } else {
-            QJsonObject responseData = QJsonDocument::fromJson(dataBuffer).object();
-            if (responseData["error"] == "Invalid _id") {
-                isMissingFromDB = true;
-            }
-        }
-        if (isMissingFromDB) {
-            dataBuffer.clear();
-            QNetworkRequest req_game{QUrl(QString("http://localhost:3000/games"))};
-            req_game.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-            netReply = netManager->post(req_game, savingGame.toReqData());    // add game instead
-            connect(netReply, &QNetworkReply::readyRead, this, &MainWindow::readData);
-            connect(netReply, &QNetworkReply::finished, this, &MainWindow::finishReadingGameAdd);
-            return;
+        } else if (netReply->error() != QNetworkReply::NoError) {
+            showNetworkErrorBox();
         }
     }
-    openHome(); // reload table from updated database
+    // next network request
+    if (isMissingFromDB) {
+        dataBuffer.clear();
+        QNetworkRequest req_game{QUrl(QString("http://localhost:3000/games"))};
+        req_game.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+        netReply = netManager->post(req_game, savingGame.toReqData());    // add game instead
+        connect(netReply, &QNetworkReply::readyRead, this, &MainWindow::readData);
+        connect(netReply, &QNetworkReply::finished, this, &MainWindow::finishReadingGameAdd);
+    } else if (!savingGame.platform.name.isEmpty())
+        savePlatform(); // send /platforms request(s) after /games reply
+    else
+        openHome(); // reload table from updated database
 }
 
 void MainWindow::finishReadingGameAdd()
@@ -221,7 +233,39 @@ void MainWindow::finishReadingGameAdd()
     if (netReply->error() != QNetworkReply::NoError) {
         showNetworkErrorBox();
     }
-    openHome(); // reload table from updated database
+    // next network request
+    if (!savingGame.platform.name.isEmpty())
+        savePlatform(); // send /platforms request(s) after /games reply
+    else
+        openHome(); // reload table from updated database
+}
+
+void MainWindow::finishReadingPlatformEdit()
+{
+    bool isMissingFromDB = false;
+    if (netReply->attribute(QNetworkRequest::
+                            HttpStatusCodeAttribute).toInt() == 404) {
+        isMissingFromDB = true;
+    } else if (netReply->error() != QNetworkReply::NoError) {
+        showNetworkErrorBox();
+    }
+    // next network request
+    if (isMissingFromDB) {
+        dataBuffer.clear();
+        QNetworkRequest req{
+            QUrl(QString("http://localhost:3000/platforms"))};
+        req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+        netReply = netManager->post(req, savingGame.platform.toReqData());
+        connect(netReply, &QNetworkReply::readyRead, this, &MainWindow::readData);
+        connect(netReply, &QNetworkReply::finished, this, [this]() {
+            if (netReply->error() != QNetworkReply::NoError) {
+                showNetworkErrorBox();
+            }
+            openHome();
+        });
+    } else {
+        openHome();
+    }
 }
 
 void MainWindow::loadJSONGames(QByteArray &json)
@@ -236,7 +280,8 @@ void MainWindow::loadJSONGames(QByteArray &json)
         QJsonObject gameData = gameDataRef.toObject();  // convert JsonValueRef
         Game *game = new Game(gameData);
         model->appendGameRow(game);
-        cachePlatform(game->platform);
+        if (!model->platforms.contains(game->platform.platform_id))
+            cachePlatform(game->platform);  // basic details first time
     }
 }
 
@@ -249,8 +294,20 @@ void MainWindow::loadGameDetails(QString _id)
     connect(netReply, &QNetworkReply::finished, this, &MainWindow::finishReadingDetails);
 }
 
-void MainWindow::saveGame()
+void MainWindow::saveDetails()
 {
+    savingGame = details->game;
+
+    auto oldPlatform = model->getPlatform(savingGame.platform.platform_id);
+    if (!model->platforms.contains(savingGame.platform.platform_id)
+        || oldPlatform.name != savingGame.platform.name) {
+        savingGame.platform.platform_id = model->platforms.count();
+    }
+    cachePlatform(savingGame.platform);
+
+    if (savingGame._id.isEmpty())
+        savingGame._id = QString("%1").arg(model->games.count());
+
     if (offline) {
         model->games.insert(savingGame._id, savingGame);
         saveFile(m_path);

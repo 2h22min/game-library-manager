@@ -33,20 +33,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     home = new QWidget(this);
     model = new GameLibraryModel(home);
     details = new GameDetails(this);
-    connect(details, &GameDetails::savedDetails, this, [this]() {
-        savingGame = details->game;
-
-        auto oldPlatform = model->getPlatform(savingGame.platform.platform_id);
-        if (!model->platforms.contains(savingGame.platform.platform_id)
-            || oldPlatform.name != savingGame.platform.name) {
-            savingGame.platform.platform_id = model->platforms.count();
-        }
-        cachePlatform(savingGame.platform);
-
-        if (savingGame._id.isEmpty())
-            savingGame._id = QString("%1").arg(model->games.count());
-        saveGame();
-    });
+    connect(details, &GameDetails::savedDetails, this, &MainWindow::saveDetails);
     connect(details, &GameDetails::removeClicked, this, [this]() {
         deleteGame(details->game._id);
     });
@@ -243,10 +230,6 @@ void MainWindow::openDetails(QModelIndex index) {
 void MainWindow::cachePlatform(Platform platform)
 {
     model->platforms.insert(platform.platform_id, platform);
-    auto platformItems = details->platformsModel->findItems(platform.name, Qt::MatchExactly, 1);
-    for (const auto &item : platformItems) {
-        details->platformsModel->removeRow(item->row());
-    }
     details->loadPlatform(platform);
 }
 

@@ -246,7 +246,7 @@ app.put("/games/:id", async (req, res) => {
         }
 
         // Copy the fields that may be changed into "changes"
-        const allowed = ["title", "release_year", "genres", "platform_id", "description"];
+        const allowed = ["title", "release_year", "genres", "platform_id", "description", "notes"];
         const changes = {};
         for (const field of allowed) {
             if (body[field] !== undefined) {
@@ -272,6 +272,51 @@ app.put("/games/:id", async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: "Could not change the game" });
+    }
+});
+
+// PUT /platforms/:id: change fields of a registered platform
+app.put("/platforms/:id", async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id)) {
+            return res.status(400).json(
+                { error: "Platform ID must be a whole number, for example 1" });
+        }
+        const body = req.body || {};
+        const errors = [];
+        validatePlatformFields(body, errors);
+        if (errors.length > 0) {
+            return res.status(400).json({ errors: errors });
+        }
+
+        // Set the fields that may be changed
+        const allowed = ["name", "URL", "notes"];
+        const changes = {};
+        for (const field of allowed) {
+            if (body[field] !== undefined) {
+                changes[field] = body[field];
+            }
+        }
+        if (Object.keys(changes).length === 0) {
+            return res.status(400).json({
+                error: "Send at least one field to change: " + allowed.join(", ")
+            });
+        }
+        // Change the platform in MongoDB
+        const result = await db.collection("platform")
+        .updateOne({ platform_id: id }, { $set: changes });
+        if (result.matchedCount === 0) {
+            return res.status(404).json({ error: `Platform ${id} not found` });
+        }
+
+        // Send back the platform as it is now
+        const platform = await db.collection("platform")
+            .findOne({ platform_id: id });
+        res.status(200).json(platform);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: "Could not change the platform" });
     }
 });
 

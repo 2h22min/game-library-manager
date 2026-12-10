@@ -10,6 +10,7 @@ class Platform
 public:
     Platform();
     QJsonObject toJSON() const;
+    QByteArray toReqData();
 
     int platform_id;
     QString name;

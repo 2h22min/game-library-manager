@@ -5,6 +5,7 @@
 #include <QComboBox>
 #include <QDataWidgetMapper>
 #include <QLineEdit>
+#include <QPushButton>
 #include <QSpinBox>
 #include <QStandardItemModel>
 #include <QStringListModel>
@@ -35,6 +36,7 @@ public:
     QLineEdit *genreInput;
     QTextEdit *description;
     QTextEdit *notes;
+    QPushButton *removeButton;
 
 signals:
     void savedDetails();

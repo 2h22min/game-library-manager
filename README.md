@@ -112,6 +112,8 @@ db.game.aggregate([
 
 ## Backend API endpoints
 1. GET /games: return all documents from the game collection
+1. GET /games/basic: return games with fewer fields and nested platform data (for home screen)
+1. GET /games/full/:id: return game with nested full platform data (for details)
 1. GET /games/search?query=...: search games with the text index
 1. GET /games/:id: return one game by its _id
 1. GET /platforms/:id: return one platform by its platform_id
@@ -120,6 +122,7 @@ db.game.aggregate([
     Users of this application are allowed to register "duplicate" games in their library, since it recognizes the possibility for them to own multiple copies of the same game on different or the same platforms. This way, an user can register different personal notes for each of their copies of a game, for example. This is why the API does not need a duplicate check before adding to the games collection, but it does for other collections with a custom identificator field that are not expected to store duplicates (like the following).
 1. POST /platforms: add a new platform
 1. PUT /games/:id: change fields of a registered game
+1. PUT /platforms/:id: change fields of a registered platform
 1. DELETE /games/:id: delete one game
 
 

@@ -34,6 +34,7 @@ private slots:
     void finishReadingDetails();
     void finishReadingGameEdit();
     void finishReadingGameAdd();
+    void finishReadingPlatformEdit();
     void newFile();
     void open();
     bool saveAs();
@@ -45,9 +46,10 @@ private:
     QWidget *setTableView();
     void loadCloud();
     void saveGameCloud();
+    void savePlatform();
     void loadJSONGames(QByteArray &json);
     void loadGameDetails(QString _id);
-    void saveGame();
+    void saveDetails();
     void deleteGame(QString _id);
     void showNetworkErrorBox();
     bool maybeSave();

@@ -183,13 +183,15 @@ void GameDetails::resetForm() {
 }
 
 void GameDetails::loadPlatform(Platform platform) {
+    auto boxItemIndex = platformBox->findText(platform.name);
+    if (boxItemIndex == -1) {   // add new
+        platformBox->addItem(platform.name);
+        boxItemIndex = platformBox->findText(platform.name);
+    }
     auto IdItem = new QStandardItem();
     IdItem->setData(platform.platform_id, Qt::EditRole);
-    platformsModel->appendRow({IdItem,
-        new QStandardItem(platform.name),
-        new QStandardItem(platform.notes),
-        new QStandardItem(platform.URL)
-    });
-    if (platformBox->findText(platform.name) == -1)
-        platformBox->addItem(platform.name);
+    platformsModel->setItem(boxItemIndex, 0, IdItem);
+    platformsModel->setItem(boxItemIndex, 1, new QStandardItem(platform.name));
+    platformsModel->setItem(boxItemIndex, 2, new QStandardItem(platform.notes));
+    platformsModel->setItem(boxItemIndex, 3, new QStandardItem(platform.URL));
 }
