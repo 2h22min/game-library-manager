@@ -298,12 +298,14 @@ void MainWindow::saveDetails()
 {
     savingGame = details->game;
 
-    auto oldPlatform = model->getPlatform(savingGame.platform.platform_id);
-    if (!model->platforms.contains(savingGame.platform.platform_id)
-        || oldPlatform.name != savingGame.platform.name) {
-        savingGame.platform.platform_id = model->platforms.count();
+    if (!savingGame.platform.name.isEmpty()) {
+        auto oldPlatform = model->getPlatform(savingGame.platform.platform_id);
+        if (!model->platforms.contains(savingGame.platform.platform_id)
+            || oldPlatform.name != savingGame.platform.name) {
+            savingGame.platform.platform_id = model->platforms.count();
+        }
+        cachePlatform(savingGame.platform);
     }
-    cachePlatform(savingGame.platform);
 
     if (savingGame._id.isEmpty())
         savingGame._id = QString("%1").arg(model->games.count());
