@@ -135,13 +135,13 @@ QWidget* MainWindow::setTableView()
     connect(filter, &QLineEdit::textChanged, proxy,
                      &QSortFilterProxyModel::setFilterFixedString);
 
-    auto *searchBar = new QLineEdit(home);
+    searchBar = new QLineEdit(home);
     searchBar->setPlaceholderText("Search by title, genres, notes or description");
     searchBar->setClearButtonEnabled(true);
 
-    auto *searchButton = new QPushButton("Search", home);
-    auto requestSearch = [this, searchBar]() {
-        if (!searchBar->text().isEmpty()) {
+    searchButton = new QPushButton("Search", home);
+    auto requestSearch = [this]() {
+        if (!(offline || searchBar->text().isEmpty())) {
             search(searchBar->text());
             backButton->show();
         }};
@@ -200,6 +200,13 @@ void MainWindow::setOfflineMode(bool checked) {
     offlineAction->setChecked(offline);
     loadCloudAction->setDisabled(offline);
     saveCloudAction->setDisabled(offline);
+    if (checked) {
+        searchBar->hide();
+        searchButton->hide();
+    } else {
+        searchBar->show();
+        searchButton->show();
+    }
 }
 
 void MainWindow::openHome() {
@@ -237,7 +244,7 @@ void MainWindow::loadSettings()
 {
     QSettings settings;
     setCurrentFile(settings.value("user/file", getDefaultFile()).toString());
-    offlineAction->setChecked(settings.value("user/offline", false).toBool());
+    setOfflineMode(settings.value("user/offline", false).toBool());
     restoreGeometry(settings.value("window/geometry").toByteArray());
 }
 

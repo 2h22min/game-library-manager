@@ -76,6 +76,8 @@ private:
     QAction *loadCloudAction;
     QAction *saveCloudAction;
     QString m_path;
+    QLineEdit *searchBar;
+    QPushButton *searchButton;
     QPushButton *backButton;
 };
 
