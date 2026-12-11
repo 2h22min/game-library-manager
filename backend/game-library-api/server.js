@@ -7,7 +7,6 @@ const { MongoClient, ObjectId } = require("mongodb");
 // 2. Create the API application
 const app = express();
 app.use(express.json());    // read JSON bodies sent with POST and PUT
-app.use(express.static("public")); // serve the client pages from the public folder
 const PORT = process.env.PORT || 3000;
 
 // 3. Prepare the connection to MongoDB Atlas
@@ -114,6 +113,24 @@ app.get("/games/search", async (req, res) => {
     }
 });
 
+// GET /games/duplicates: return titles registered more than once
+app.get("/games/duplicates", async (req, res) => {
+    try {
+        const games = await db.collection("game").aggregate([
+            { $group: { _id: "$title", count: { $sum: 1 },
+                platforms: { $sum: "$platform_id"} } }, // TODO: list platform_id
+            { $match: { count: { $gt: 1 } }},
+            { $project: { _id: 0, title: "$_id", platforms: 1, count: 1 } },
+            { $sort: { title: 1 }}
+        ]).toArray();
+        res.status(200).json(games);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json(
+            { error: "Could not read games from the database" });
+    }
+});
+
 // 7. GET /games/:id: return one game by its _id
 app.get("/games/:id", async (req, res) => {
     try {
@@ -130,6 +147,56 @@ app.get("/games/:id", async (req, res) => {
         console.error(error);
         res.status(500).json(
             { error: "Could not read the game from the database" });
+    }
+});
+
+// GET /platforms/stats: return platform names sorted by number of games
+app.get("/platforms/stats", async (req, res) => {
+    try {
+        const platforms = await db.collection("platform").aggregate([
+            { $lookup: { from: "game", localField: "platform_id",
+                foreignField: "platform_id", as: "game" } },
+            { $unwind: { path: "$game", preserveNullAndEmptyArrays: true}},
+            { $group: { _id: "$name", numberOfGames: { $sum: 1 } } },   // TODO: fix numberOfGames set as 1 instead of 0
+            { $project: { _id: 0, name: "$_id", numberOfGames: 1 } },
+            { $sort: { numberOfGames: -1, name: 1 }}
+        ]).toArray();
+        res.status(200).json(platforms);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json(
+            { error: "Could not read the platforms from the database" });
+    }
+});
+
+// GET /platforms/:id/games: return all games with this platform_id, sorted by title
+app.get("/platforms/:id/games", async (req, res) => {
+    try {   
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id)) {
+            return res.status(400).json(
+                { error: "Platform ID must be a whole number, for example 1" });
+        }
+        const platformExists = await db.collection("platform")
+            .findOne({ platform_id: id }, { projection: { _id: 0 } });
+        if (!platformExists) {
+            return res.status(404).json({ error: `Platform ${id} not found` });
+        }
+
+        const games = await db.collection("game").aggregate([
+            { $match: { platform_id: id } },
+            { $lookup: { from: "platform", localField: "platform_id",
+                foreignField: "platform_id", as: "platform" } },
+            { $unwind: { path: "$platform", preserveNullAndEmptyArrays: true}},
+            { $project: { platform_id: 1, "platform.name": "$platform.name",
+                title: 1, genres: 1, notes: 1 } },
+            { $sort: { title: 1 }}
+        ]).toArray();
+        res.status(200).json(games);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json(
+            { error: "Could not read the platform games from the database" });
     }
 });
 

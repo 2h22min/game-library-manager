@@ -148,6 +148,15 @@ QWidget* MainWindow::setTableView()
     connect(searchBar, &QLineEdit::returnPressed, home, requestSearch);
     connect(searchButton, &QPushButton::clicked, home, requestSearch);
 
+    auto *platformIDspin = new QSpinBox(home);
+    auto *platformButton = new QPushButton("Filter platform ID", home);
+    connect(platformButton, &QPushButton::clicked, home,
+        [this, platformIDspin]() { if (!(offline)) {
+            gamesByPlatform(platformIDspin->value());
+            backButton->show();
+        }
+    });
+
     auto *info = new QLabel(home);
     auto updateInfo = [proxy, this, info]() {
         info->setText(QString("%1 of %2 games shown").arg(proxy->rowCount()).arg(model->rowCount()));
@@ -187,6 +196,8 @@ QWidget* MainWindow::setTableView()
     topRow->addWidget(searchBar, 1);
     topRow->addWidget(searchButton);
     topRow->addWidget(backButton);
+    topRow->addWidget(platformIDspin);
+    topRow->addWidget(platformButton);
     layout->addLayout(topRow);
     layout->addWidget(table, 1);
     layout->addWidget(info);

@@ -115,7 +115,10 @@ db.game.aggregate([
 1. GET /games/basic: return games with fewer fields and nested platform data (for home screen)
 1. GET /games/full/:id: return game with nested full platform data (for details)
 1. GET /games/search?query=...: search games with the text index
+1. GET /games/duplicates: return titles registered more than once
 1. GET /games/:id: return one game by its _id
+1. GET /platforms/stats: return platform names sorted by number of games
+1. GET /platforms/:id/games: return all games with this platform_id, sorted by title
 1. GET /platforms/:id: return one platform by its platform_id
 1. POST /games: add a new game
     

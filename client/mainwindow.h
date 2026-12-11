@@ -42,6 +42,7 @@ private slots:
     bool saveCloud();
     void setOfflineMode(bool checked);
     void search(QString query);
+    void gamesByPlatform(int id);
 private:
     QWidget *setTableView();
     void loadCloud();

@@ -346,3 +346,26 @@ void MainWindow::search(QString query) {
             QString("%1 results found").arg(model->rowCount()), 5000);
     });
 }
+
+void MainWindow::gamesByPlatform(int id) {
+    dataBuffer.clear();
+    QNetworkRequest req{QUrl(QString(
+        "http://localhost:3000/platforms/%1/games").arg(id))};
+    netReply = netManager->get(req);
+    connect(netReply, &QNetworkReply::readyRead, this, &MainWindow::readData);
+    connect(netReply, &QNetworkReply::finished, this, [this](){
+        auto gamesBytes = dataBuffer;
+        if (netReply->attribute(QNetworkRequest::
+                                HttpStatusCodeAttribute).toInt() == 404) {
+            QJsonArray emptyArray;
+            QJsonDocument doc(emptyArray);
+            gamesBytes = doc.toJson();
+        } else if (netReply->error() != QNetworkReply::NoError) {
+            showNetworkErrorBox();
+            return;
+        }
+        loadJSONGames(gamesBytes);
+        statusBar()->showMessage(
+            QString("%1 results found").arg(model->rowCount()), 5000);
+    });
+}
