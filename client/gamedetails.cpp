@@ -160,9 +160,7 @@ void GameDetails::setMapperIndexFromName(QString name)
 void GameDetails::setGame(Game game)  {
     this->game = game;
     setMapperIndexFromName(game.platform.name);
-    if (!platformBox->currentText().isEmpty()) {
-        platformBox->setEnabled(false);
-    }
+    platformBox->setEnabled(game.platform.name.isEmpty());  // enable first set
     currentGenres = game.genres;
     genresModel->setStringList(currentGenres);
     description->setText(game.description);
